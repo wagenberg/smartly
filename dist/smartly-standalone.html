@@ -4969,8 +4969,8 @@ window.Smartly = window.Smartly || {};
   const Tables = Smartly.Tables;
   const MetaBuilder = Smartly.MetaBuilder;
 
-  // Valgfri standard Apps Script proxy URL (tom i offentlig repo; siden laster ./data/raptor_qs_backtest_data.json automatisk)
-  const DEFAULT_APPS_SCRIPT_URL = '';
+  // Standard ekstern data-URL (brukes automatisk på Google Sites embed og lokal file://)
+  const DEFAULT_REMOTE_DATA_URL = 'https://touringno.github.io/smartly/data/raptor_qs_backtest_data.json';
 
   const ERROR_LOG = [];
   window.addEventListener('error', (e) => {
@@ -5720,16 +5720,16 @@ window.Smartly = window.Smartly || {};
       }
     }
 
-    // 3. Default Apps Script proxy URL
-    const defaultUrl = DEFAULT_APPS_SCRIPT_URL.trim();
+    // 3. Default public GitHub Pages JSON (fungerer også i Google Sites embed og lokal file://)
+    const defaultUrl = DEFAULT_REMOTE_DATA_URL.trim();
     if (defaultUrl) {
-      setStatus('Henter fra Drive…', 'idle');
+      setStatus('Henter ferske data…', 'idle');
       try {
-        await fetchRemoteUrl(defaultUrl, 'Drive (auto)');
+        await fetchRemoteUrl(defaultUrl, 'GitHub Pages (auto)');
         return;
       } catch (err) {
         console.warn('[Smartly] Remote fetch feilet:', err.message);
-        setStatus('Drive utilgjengelig — sjekker lokal cache…', 'idle');
+        setStatus('Ekstern kilde utilgjengelig — sjekker lokal cache…', 'idle');
       }
     }
 
