@@ -96,6 +96,77 @@ EAA_CASH_PROXY = 'TLT'
 # David Varadi - The Inflation Compass Model univers
 INFLATION_COMPASS_ASSETS = ['XLE', 'XLK', 'XLU', 'XLP', 'IEF', 'XLI', 'XLF', 'XLB', 'XLV', 'SPY']
 
+# --- KOMPLETTE FOND-/ETF-NAVN ---
+ASSET_NAMES = {
+    'SPY': 'SPDR S&P 500 ETF Trust',
+    'QQQ': 'Invesco QQQ Trust',
+    'IWM': 'iShares Russell 2000 ETF',
+    'IWD': 'iShares Russell 1000 Value ETF',
+    'IWN': 'iShares Russell 2000 Value ETF',
+    'IVE': 'iShares S&P 500 Value ETF',
+    'MTUM': 'iShares MSCI USA Momentum Factor ETF',
+    'SCHD': 'Schwab U.S. Dividend Equity ETF',
+    'EFA': 'iShares MSCI EAFE ETF',
+    'VGK': 'Vanguard FTSE Europe ETF',
+    'EWJ': 'iShares MSCI Japan ETF',
+    'SCZ': 'iShares MSCI EAFE Small-Cap ETF',
+    'EEM': 'iShares MSCI Emerging Markets ETF',
+    'VNQ': 'Vanguard Real Estate ETF',
+    'IYR': 'iShares U.S. Real Estate ETF',
+    'REM': 'iShares Mortgage Real Estate ETF',
+    'RWX': 'SPDR Dow Jones Intl. Real Estate ETF',
+    'XLRE': 'Real Estate Select Sector SPDR Fund',
+    'XLE': 'Energy Select Sector SPDR Fund',
+    'XLK': 'Technology Select Sector SPDR Fund',
+    'XLU': 'Utilities Select Sector SPDR Fund',
+    'XLP': 'Consumer Staples Select Sector SPDR Fund',
+    'XLY': 'Consumer Discretionary Select Sector SPDR Fund',
+    'XLI': 'Industrial Select Sector SPDR Fund',
+    'XLF': 'Financial Select Sector SPDR Fund',
+    'XLB': 'Materials Select Sector SPDR Fund',
+    'XLV': 'Health Care Select Sector SPDR Fund',
+    'AGG': 'iShares Core U.S. Aggregate Bond ETF',
+    'LQD': 'iShares iBoxx $ IG Corporate Bond ETF',
+    'HYG': 'iShares iBoxx $ High Yield Corporate Bond ETF',
+    'TLT': 'iShares 20+ Year Treasury Bond ETF',
+    'IEF': 'iShares 7-10 Year Treasury Bond ETF',
+    'TIP': 'iShares TIPS Bond ETF',
+    'BWX': 'SPDR Bloomberg Intl. Treasury Bond ETF',
+    'SHV': 'iShares Short Treasury Bond ETF',
+    'SHY': 'iShares 1-3 Year Treasury Bond ETF',
+    'BIL': 'SPDR Bloomberg 1-3 Month T-Bill ETF',
+    'SGOV': 'iShares 0-3 Month Treasury Bond ETF',
+    'GLD': 'SPDR Gold Shares',
+    'DBC': 'Invesco DB Commodity Index Fund',
+    'PDBC': 'Invesco Optimum Yield Diversified Commodity ETF',
+    'VFINX': 'Vanguard 500 Index Fund',
+    'FOCPX': 'Fidelity OTC Portfolio',
+    'NAESX': 'Vanguard Small-Cap Index Fund',
+    'VIVAX': 'Vanguard Value Index Fund',
+    'PRITX': 'T. Rowe Price Intl. Stock Fund',
+    'PRMSX': 'T. Rowe Price Emerging Markets Fund',
+    'VBMFX': 'Vanguard Total Bond Market Fund',
+    'VWESX': 'Vanguard Long-Term Investment-Grade Fund',
+    'VWEHX': 'Vanguard High-Yield Corporate Fund',
+    'VUSTX': 'Vanguard Long-Term Treasury Fund',
+    'VFITX': 'Vanguard Intermediate-Term Treasury Fund',
+    'VFISX': 'Vanguard Short-Term Treasury Fund',
+    'VIPSX': 'Vanguard Inflation-Protected Securities Fund',
+    'VGSIX': 'Vanguard Real Estate Index Fund',
+    'CSRSX': 'Cohen & Steers Realty Shares',
+    'FKRCX': 'Franklin Gold & Precious Metals Fund',
+    'PRNEX': 'T. Rowe Price New Era Fund',
+    'VGENX': 'Vanguard Energy Fund',
+    'FKUTX': 'Franklin Utilities Fund',
+    'VGHCX': 'Vanguard Health Care Fund',
+    'BEPEX': 'BrandywineGLOBAL Intl. Bond Fund',
+    'VEIEX': 'Vanguard Emerging Markets Stock Index',
+    'GOLDX': 'Gold Proxy',
+    'PCRAX': 'PIMCO CommodityRealReturn Fund',
+    'NDX': 'Nasdaq-100 Index',
+    'CASH': 'Kontanter',
+}
+
 # --- PROXY-MAP ---
 proxy_map = {
     'SPY': 'VFINX', 'QQQ': 'FOCPX', 'IWM': 'NAESX', 'SCHD': 'VIVAX',
@@ -151,19 +222,22 @@ def get_shiller_data():
         print(f"Kunne ikke hente Shiller-data. Feil: {e}")
         return None
 
-def get_fred_t5yie():
-    print("Henter 5-års breakeven-inflasjon (T5YIE) fra Federal Reserve (FRED)...")
+def get_fred_series(series_id, label):
+    print(f"Henter {label} fra Federal Reserve (FRED)...")
     try:
-        url = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=T5YIE"
+        url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}"
         r = requests.get(url, timeout=15)
         r.raise_for_status()
-        df = pd.read_csv(io.StringIO(r.text), parse_dates=['DATE'], index_col='DATE')
-        df['T5YIE'] = pd.to_numeric(df['T5YIE'], errors='coerce')
-        s = df['T5YIE'].dropna()
-        s = s.resample('B').last().ffill()
+        df = pd.read_csv(io.StringIO(r.text))
+        date_col = df.columns[0]
+        df[date_col] = pd.to_datetime(df[date_col])
+        df.set_index(date_col, inplace=True)
+        df[series_id] = pd.to_numeric(df[series_id], errors='coerce')
+        s = df[series_id].dropna()
+        print(f" -> Lastet {len(s)} observasjoner for {series_id} ({s.index[0].strftime('%Y-%m-%d')} til {s.index[-1].strftime('%Y-%m-%d')}).")
         return s
     except Exception as e:
-        print(f"Advarsel: Kunne ikke hente T5YIE fra FRED ({e}). Bruker sektor-ratio som fallback.")
+        print(f"Advarsel: Kunne ikke hente {series_id} fra FRED ({e}). Bruker fallback.")
         return pd.Series(dtype=float)
 
 def last_ned_data_samlet(tickers, start, end, is_yield=False):
@@ -198,7 +272,8 @@ global_daily_returns = global_adj_close_daily.pct_change().fillna(0)
 global_adj_close_monthly = global_adj_close_daily.resample('BME').last()
 global_monthly_yields = global_daily_yields.resample('BME').last()
 global_shiller_data = get_shiller_data()
-global_t5yie_daily = get_fred_t5yie()
+global_t5yie_daily = get_fred_series('T5YIE', '5-års breakeven-inflasjon (T5YIE)')
+global_expinf5yr_monthly = get_fred_series('EXPINF5YR', 'Cleveland Fed 5-års inflasjonsforventning (EXPINF5YR)')
 
 # ==============================================================================
 #                      HJELPEFUNKSJONER
@@ -226,13 +301,9 @@ def get_daily_prices_recursive(asset, target_date, min_days=0):
     return pd.Series(dtype=float)
 
 def get_daily_returns_recursive(asset, target_date, min_days=60):
-    curr = asset
-    while curr is not None:
-        if curr in global_daily_returns.columns:
-            s = global_daily_returns[curr].loc[:target_date].dropna()
-            if len(s) >= min_days:
-                return s
-        curr = proxy_map.get(curr)
+    prices = get_daily_prices_recursive(asset, target_date, min_days=min_days + 1)
+    if len(prices) >= min_days + 1:
+        return prices.pct_change().dropna()
     return pd.Series(dtype=float)
 
 def calculate_total_return(prices_series, lookback_periods):
@@ -366,17 +437,26 @@ def run_backtest(strategy_name, strategy_mode, silent=False):
                     
                     y = cum_ratio.values
                     x = np.arange(len(y))
-                    slope = np.polyfit(x, y, 1)[0]
+                    if len(y) >= 2 and not np.allclose(y, y[0]):
+                        slope = np.polyfit(x, y, 1)[0]
+                    else:
+                        slope = 0.0
                     sector_ratio_positive = (slope > 0)
 
             t5yie_slice = global_t5yie_daily.loc[:current_decision_date].dropna()
-            if len(t5yie_slice) >= 60:
+            if len(t5yie_slice) >= 61:
                 level_ok = (t5yie_slice.iloc[-1] > 2.0)
-                breakeven_mom = (t5yie_slice.iloc[-1] > t5yie_slice.iloc[-60])
+                breakeven_mom = (t5yie_slice.iloc[-1] > t5yie_slice.iloc[-61])
                 inflation_on = level_ok and (breakeven_mom or sector_ratio_positive)
             else:
-                # Før 2003: Sektor-ratio alene bestemmer inflasjonen
-                inflation_on = sector_ratio_positive
+                # Før 2003: Bruk Cleveland Fed EXPINF5YR som proxy for T5YIE
+                exp5_slice = global_expinf5yr_monthly.loc[:current_decision_date].dropna()
+                if len(exp5_slice) >= 4:
+                    level_ok = (exp5_slice.iloc[-1] > 2.0)
+                    breakeven_mom = (exp5_slice.iloc[-1] > exp5_slice.iloc[-4])
+                    inflation_on = level_ok and (breakeven_mom or sector_ratio_positive)
+                else:
+                    inflation_on = sector_ratio_positive
 
             # 3. Kvadranter
             if growth_up and inflation_on:
@@ -661,6 +741,8 @@ def run_backtest(strategy_name, strategy_mode, silent=False):
     ulcer_index = np.sqrt(np.mean(drawdown_series**2))
     upi = cagr / ulcer_index if ulcer_index != 0 else 0
     yearly_returns = portfolio_history.resample('YE').last().pct_change().fillna(0)
+    yearly_by_year = yearly_returns.copy()
+    yearly_by_year.index = yearly_by_year.index.year
     sorted_dates = sorted(weights_history.keys())
     turnover_dates = [d for d in sorted_dates if d >= portfolio_history.index[0]]
     monthly_turnover = []
@@ -678,9 +760,9 @@ def run_backtest(strategy_name, strategy_mode, silent=False):
         'Max Drawdown': max_drawdown * 100, 'Max Drawdown Dato': max_drawdown_date, 'Lengste Drawdown (mnd)': longest_drawdown,
         'Ulcer Performance Index': upi, 'Andel positive måneder': pct_profitable_months * 100, 'Beste måned': best_month * 100,
         'Verste måned': worst_month * 100, 'Snitt rebalanseringer/år': avg_rebalances_yr, 'Årlig omsetning': annual_turnover * 100,
-        'Avkastning 2000': yearly_returns.get(2000, np.nan) * 100,
-        'Avkastning 2008': yearly_returns.get(2008, np.nan) * 100,
-        'Avkastning 2022': yearly_returns.get(2022, np.nan) * 100
+        'Avkastning 2000': yearly_by_year.get(2000, np.nan) * 100,
+        'Avkastning 2008': yearly_by_year.get(2008, np.nan) * 100,
+        'Avkastning 2022': yearly_by_year.get(2022, np.nan) * 100
     }
     
     return {'history': portfolio_history, 'drawdown': drawdown_series, 'stats': stats, 
@@ -1109,8 +1191,9 @@ def export_results_to_json(all_results, benchmark_ticker, output_path='raptor_qs
     else:
         export['benchmark_series'] = []
 
-    # 8. Proxy-map & Data-start
+    # 8. Proxy-map, Fondnavn & Data-start
     export['proxy_map'] = {k: v for k, v in proxy_map.items() if v is not None}
+    export['asset_names'] = ASSET_NAMES
     ticker_data_start = {}
     for ticker in global_adj_close_monthly.columns:
         series = global_adj_close_monthly[ticker].dropna()

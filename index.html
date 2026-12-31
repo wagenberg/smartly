@@ -231,6 +231,26 @@ function doGet(e) {
             </div>
           </div>
           <div class="chart-wrap h-360"><canvas id="chart-performance"></canvas></div>
+          <div class="zoom-controls" id="zoom-controls">
+            <div class="zoom-meta">
+              <span class="zoom-label">Zoom periode</span>
+              <span class="zoom-hint">Dra i grafen eller velg år · Dobbeltklikk for å nullstille</span>
+            </div>
+            <div class="zoom-bar-row">
+              <div class="zoom-year-selects">
+                <select id="zoom-start-year" class="qs-select" aria-label="Fra år"></select>
+                <span class="zoom-sep">–</span>
+                <select id="zoom-end-year" class="qs-select" aria-label="Til år"></select>
+              </div>
+              <div class="dual-range" id="zoom-dual-range">
+                <div class="dual-range-track"></div>
+                <div class="dual-range-fill" id="zoom-range-fill"></div>
+                <input type="range" id="zoom-slider-start" aria-label="Startår">
+                <input type="range" id="zoom-slider-end" aria-label="Sluttår">
+              </div>
+              <button type="button" class="toolbar-btn gold" id="btn-zoom-reset" style="display:none;">Nullstill zoom</button>
+            </div>
+          </div>
         </div>
 
         <div class="card chart-card">

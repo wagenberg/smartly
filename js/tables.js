@@ -294,7 +294,7 @@ Smartly.Tables = (() => {
   }
 
   /* ASSET EXPOSURE & PROXY COVERAGE (NY) */
-  function renderExposureTable(weightsHistory, proxyMap, tickerDataStart, container) {
+  function renderExposureTable(weightsHistory, proxyMap, tickerDataStart, container, assetNames) {
     if (!container) return;
     const stats = M.computeExposureAndProxyStats(weightsHistory, proxyMap, tickerDataStart);
     if (!stats.assets.length) {
@@ -319,7 +319,7 @@ Smartly.Tables = (() => {
 
     stats.assets.forEach((a) => {
       html += `<tr>
-        <td style="font-family:var(--font-mono); color:${a.currentWeightPct > 0.1 ? 'var(--gold)' : 'var(--bone)'};">${U.escapeHtml(a.asset)}</td>
+        <td>${U.assetBadgeHtml(a.asset, assetNames, { gold: a.currentWeightPct > 0.1 })}</td>
         <td>${a.avgWeightPct.toFixed(1)}%</td>
         <td style="width:110px;"><div class="exposure-bar"><div class="exposure-bar-fill" style="width:${Math.min(100, a.avgWeightPct * 1.5).toFixed(1)}%;"></div></div></td>
         <td class="cell-faint">${a.pctTimeHeld.toFixed(1)}%</td>
@@ -332,16 +332,17 @@ Smartly.Tables = (() => {
   }
 
   /* PROXY CELL HTML (unified) */
-  function buildProxyCellHtml(asset, date, proxyMap, tickerDataStart) {
+  function buildProxyCellHtml(asset, date, proxyMap, tickerDataStart, assetNames) {
     if (!proxyMap || !tickerDataStart) return '<span class="cell-faint">—</span>';
     const res = M.resolveProxyChain(asset, date, proxyMap, tickerDataStart);
     if (!res.isProxy) {
       const startInfo = tickerDataStart[asset] ? `fra ${tickerDataStart[asset]}` : 'tilgjengelig';
-      return `<span style="font-family:var(--font-mono); font-size:10px; color:var(--signal-pos);" title="${U.escapeHtml(asset)} (${U.escapeHtml(startInfo)})">✓ Original</span>`;
+      const fullAsset = U.formatAssetLabel(asset, assetNames);
+      return `<span style="font-family:var(--font-mono); font-size:10px; color:var(--signal-pos);" title="${U.escapeHtml(fullAsset)} (${U.escapeHtml(startInfo)})">✓ Original</span>`;
     }
-    const chainTitle = res.chain.map((c) => c.ticker + (c.start ? ` (fra ${c.start})` : '')).join(' → ');
+    const chainTitle = res.chain.map((c) => U.formatAssetLabel(c.ticker, assetNames) + (c.start ? ` (fra ${c.start})` : '')).join(' → ');
     const chainShort = res.chain.map((c) => c.ticker).join(' → ');
-    return `<span class="proxy-chip" title="${U.escapeHtml(asset)} ikke tilgjengelig ${U.escapeHtml(date)}\nProxy-kjede: ${U.escapeHtml(chainTitle)}">${U.escapeHtml(res.usedTicker)}</span><span class="proxy-chain">${U.escapeHtml(chainShort)}</span>`;
+    return `<span class="proxy-chip" title="${U.escapeHtml(U.formatAssetLabel(asset, assetNames))} ikke tilgjengelig ${U.escapeHtml(date)}\nProxy-kjede: ${U.escapeHtml(chainTitle)}">${U.escapeHtml(res.usedTicker)}</span><span class="proxy-chain">${U.escapeHtml(chainShort)}</span>`;
   }
 
   /* TRANSACTION LOG + CALCULATOR + CSV EXPORT */
@@ -354,6 +355,7 @@ Smartly.Tables = (() => {
 
     const proxyMap = state.data.proxy_map;
     const dataStart = state.data.ticker_data_start;
+    const assetNames = state.data.asset_names;
     const byDate = {};
     weightsHistory.forEach((r) => {
       if (!r || !r.date || !r.asset) return;
@@ -404,8 +406,8 @@ Smartly.Tables = (() => {
     html += `<div style="font-family:var(--font-mono); font-size:10px; letter-spacing:0.1em; text-transform:uppercase; color:var(--bone-faint); margin-bottom:10px;">Alle perioder (${dates.length} rebalanseringer)</div>`;
     html += `<div class="tx-toolbar">
       <div class="tx-filters">
-        <input id="tx-filter-asset" class="qs-input" placeholder="Filtrer etter asset (f.eks. SPY)..." style="width:210px;">
-        <input id="tx-filter-date" class="qs-input" placeholder="Filtrer etter år (f.eks. 2022)..." style="width:190px;">
+        <input id="tx-filter-asset" class="qs-input" placeholder="Filtrer ticker/navn (XLE, Energi)..." style="width:270px;">
+        <input id="tx-filter-date" class="qs-input" placeholder="Filtrer år (f.eks. 2022)..." style="width:205px;">
         <span id="tx-count" style="color:var(--bone-faint); font-family:var(--font-mono); font-size:11px;"></span>
       </div>
       <button class="toolbar-btn gold" id="btn-tx-export-csv">↓ Eksporter CSV</button>
@@ -439,8 +441,8 @@ Smartly.Tables = (() => {
         const deltaStr = prev !== null ? (delta > 0 ? '+' + (delta * 100).toFixed(1) + '%' : (delta * 100).toFixed(1) + '%') : '—';
         const txCls = txType === 'SOLGT' ? 'cell-neg' : (txType.includes('KJ') || txType.includes('ØKT') || txType === 'NY') ? 'cell-pos' : 'cell-faint';
         rowsHtml += `<tr>
-          <td style="font-family:var(--font-mono); font-weight:600; color:var(--gold);">${U.escapeHtml(asset)}</td>
-          <td>${buildProxyCellHtml(asset, lastDate, proxyMap, dataStart)}</td>
+          <td>${U.assetBadgeHtml(asset, assetNames, { gold: true })}</td>
+          <td>${buildProxyCellHtml(asset, lastDate, proxyMap, dataStart, assetNames)}</td>
           <td>${(curr * 100).toFixed(1)}%</td>
           <td style="color:var(--gold-bright);">${U.fmt.currency(curr * cap, sym)}</td>
           <td class="${delta > 0.001 ? 'cell-pos' : delta < -0.001 ? 'cell-neg' : 'cell-faint'}">${deltaStr}</td>
@@ -452,8 +454,8 @@ Smartly.Tables = (() => {
         const sold = Object.keys(prevRow).filter((a) => prevRow[a] > 0.001 && (!lastRow[a] || lastRow[a] < 0.001));
         sold.forEach((asset) => {
           rowsHtml += `<tr>
-            <td style="font-family:var(--font-mono); color:var(--bone-faint);">${U.escapeHtml(asset)}</td>
-            <td>${buildProxyCellHtml(asset, lastDate, proxyMap, dataStart)}</td>
+            <td>${U.assetBadgeHtml(asset, assetNames, { muted: true })}</td>
+            <td>${buildProxyCellHtml(asset, lastDate, proxyMap, dataStart, assetNames)}</td>
             <td class="cell-faint">0.0%</td>
             <td class="cell-faint">${U.fmt.currency(0, sym)}</td>
             <td class="cell-neg">-${(prevRow[asset] * 100).toFixed(1)}%</td>
@@ -506,7 +508,11 @@ Smartly.Tables = (() => {
       let rows = txRows;
       if (filterAsset) {
         const fa = filterAsset.toLowerCase();
-        rows = rows.filter((r) => r.asset.toLowerCase().includes(fa));
+        rows = rows.filter((r) => {
+          const fullName = U.getAssetName(r.asset, assetNames).toLowerCase();
+          const shortName = U.getAssetShort(r.asset, assetNames).toLowerCase();
+          return r.asset.toLowerCase().includes(fa) || fullName.includes(fa) || shortName.includes(fa);
+        });
       }
       if (filterDate) {
         rows = rows.filter((r) => r.date.includes(filterDate));
@@ -521,8 +527,8 @@ Smartly.Tables = (() => {
         const isLast = r.date === lastDate;
         return `<tr style="${isLast ? 'background:rgba(201,169,97,0.04);' : ''}">
           <td data-sort="${U.escapeHtml(r.date)}" style="font-family:var(--font-mono); color:var(--bone-dim);">${U.escapeHtml(r.date)}${isLast ? ' <span style="color:var(--gold); font-size:9px;">●</span>' : ''}</td>
-          <td data-sort="${U.escapeHtml(r.asset)}" style="font-family:var(--font-mono); font-weight:600; color:${isLast ? 'var(--gold)' : 'var(--bone)'};">${U.escapeHtml(r.asset)}</td>
-          <td data-sort="${U.escapeHtml(proxyMap && dataStart ? M.resolveProxyChain(r.asset, r.date, proxyMap, dataStart).usedTicker : '')}">${buildProxyCellHtml(r.asset, r.date, proxyMap, dataStart)}</td>
+          <td data-sort="${U.escapeHtml(r.asset)}">${U.assetBadgeHtml(r.asset, assetNames, { gold: isLast })}</td>
+          <td data-sort="${U.escapeHtml(proxyMap && dataStart ? M.resolveProxyChain(r.asset, r.date, proxyMap, dataStart).usedTicker : '')}">${buildProxyCellHtml(r.asset, r.date, proxyMap, dataStart, assetNames)}</td>
           <td data-sort="${r.curr}">${(r.curr * 100).toFixed(1)}%</td>
           <td data-sort="${r.prev !== null ? r.prev : ''}" class="cell-faint">${r.prev !== null ? (r.prev * 100).toFixed(1) + '%' : '—'}</td>
           <td data-sort="${r.delta !== null ? r.delta : ''}" class="${deltaCls}">${deltaStr}</td>
@@ -546,10 +552,11 @@ Smartly.Tables = (() => {
     const csvBtn = container.querySelector('#btn-tx-export-csv');
     if (csvBtn) {
       csvBtn.addEventListener('click', () => {
-        const headers = ['Dato', 'Asset', 'Proxy brukt', 'Allokering (%)', 'Forrige (%)', 'Endring (%)', 'Status'];
+        const headers = ['Dato', 'Asset', 'Navn', 'Proxy brukt', 'Allokering (%)', 'Forrige (%)', 'Endring (%)', 'Status'];
         const csvRows = currentFiltered.map((r) => [
           r.date,
           r.asset,
+          U.getAssetName(r.asset, assetNames),
           (proxyMap && dataStart) ? M.resolveProxyChain(r.asset, r.date, proxyMap, dataStart).usedTicker : r.asset,
           (r.curr * 100).toFixed(2),
           r.prev !== null ? (r.prev * 100).toFixed(2) : '',

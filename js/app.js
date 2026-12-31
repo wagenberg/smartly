@@ -55,6 +55,8 @@ window.Smartly = window.Smartly || {};
     scatterX: 'vol',
     rollingYears: 3,
     timeframe: 'all',
+    customStartMs: NaN,
+    customEndMs: NaN,
     dataMinMs: NaN,
     dataMaxMs: NaN,
     detailActiveKey: null,
@@ -106,9 +108,113 @@ window.Smartly = window.Smartly || {};
       case 'gfc': return { startMs: U.parseDateMs('2007-10-01'), endMs: U.parseDateMs('2009-03-31'), label: 'Finanskrisen (2007–2009)' };
       case 'covid': return { startMs: U.parseDateMs('2019-12-31'), endMs: U.parseDateMs('2020-06-30'), label: 'COVID-19 (2020)' };
       case '2022': return { startMs: U.parseDateMs('2021-12-31'), endMs: U.parseDateMs('2022-12-31'), label: 'Rentesjokket (2022)' };
+      case 'custom': return { startMs: STATE.customStartMs, endMs: STATE.customEndMs, label: 'Valgt periode' };
       case 'all':
       default:
         return { startMs: NaN, endMs: NaN, label: 'All historikk' };
+    }
+  }
+
+  function getZoomHandlers() {
+    return { onZoom: onChartZoomRange, onReset: onChartZoomReset };
+  }
+
+  function onChartZoomRange(startMs, endMs) {
+    if (!STATE.data || !isFinite(startMs) || !isFinite(endMs)) return;
+    const minMs = Math.max(STATE.dataMinMs, Math.min(startMs, endMs));
+    const maxMs = Math.min(STATE.dataMaxMs, Math.max(startMs, endMs));
+    if (maxMs - minMs < 45 * 86400000) return;
+    STATE.timeframe = 'custom';
+    STATE.customStartMs = minMs;
+    STATE.customEndMs = maxMs;
+    document.querySelectorAll('.tf-btn[data-tf]').forEach((b) => b.classList.remove('active'));
+    refreshRangeViews();
+  }
+
+  function onChartZoomReset() {
+    if (!STATE.data) return;
+    STATE.timeframe = 'all';
+    STATE.customStartMs = NaN;
+    STATE.customEndMs = NaN;
+    document.querySelectorAll('.tf-btn[data-tf]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.tf === 'all');
+    });
+    refreshRangeViews();
+  }
+
+  function applyCustomYearZoom(yStart, yEnd) {
+    if (!STATE.data) return;
+    const minYear = new Date(STATE.dataMinMs).getUTCFullYear();
+    const maxYear = new Date(STATE.dataMaxMs).getUTCFullYear();
+    const sYr = Math.max(minYear, Math.min(maxYear, Number(yStart)));
+    const eYr = Math.max(sYr, Math.min(maxYear, Number(yEnd)));
+    STATE.timeframe = 'custom';
+    STATE.customStartMs = Math.max(STATE.dataMinMs, Date.UTC(sYr, 0, 1));
+    STATE.customEndMs = Math.min(STATE.dataMaxMs, Date.UTC(eYr, 11, 31, 23, 59, 59));
+    document.querySelectorAll('.tf-btn[data-tf]').forEach((b) => b.classList.remove('active'));
+    refreshRangeViews();
+  }
+
+  function initZoomControls() {
+    const startSel = document.getElementById('zoom-start-year');
+    const endSel = document.getElementById('zoom-end-year');
+    const sSlider = document.getElementById('zoom-slider-start');
+    const eSlider = document.getElementById('zoom-slider-end');
+    if (!startSel || !endSel || !sSlider || !eSlider) return;
+    if (!isFinite(STATE.dataMinMs) || !isFinite(STATE.dataMaxMs)) return;
+
+    const minYear = new Date(STATE.dataMinMs).getUTCFullYear();
+    const maxYear = new Date(STATE.dataMaxMs).getUTCFullYear();
+
+    const opts = [];
+    for (let y = minYear; y <= maxYear; y++) {
+      opts.push(`<option value="${y}">${y}</option>`);
+    }
+    startSel.innerHTML = opts.join('');
+    endSel.innerHTML = opts.join('');
+
+    sSlider.min = String(minYear);
+    sSlider.max = String(maxYear);
+    sSlider.step = '1';
+    eSlider.min = String(minYear);
+    eSlider.max = String(maxYear);
+    eSlider.step = '1';
+
+    syncZoomControlsUI();
+  }
+
+  function syncZoomControlsUI() {
+    const startSel = document.getElementById('zoom-start-year');
+    const endSel = document.getElementById('zoom-end-year');
+    const sSlider = document.getElementById('zoom-slider-start');
+    const eSlider = document.getElementById('zoom-slider-end');
+    const fill = document.getElementById('zoom-range-fill');
+    const resetBtn = document.getElementById('btn-zoom-reset');
+    if (!startSel || !endSel || !sSlider || !eSlider) return;
+    if (!isFinite(STATE.dataMinMs) || !isFinite(STATE.dataMaxMs)) return;
+
+    const minYear = new Date(STATE.dataMinMs).getUTCFullYear();
+    const maxYear = new Date(STATE.dataMaxMs).getUTCFullYear();
+    const range = getActiveRange();
+    const sMs = isFinite(range.startMs) ? range.startMs : STATE.dataMinMs;
+    const eMs = isFinite(range.endMs) ? range.endMs : STATE.dataMaxMs;
+    const sYr = Math.max(minYear, Math.min(maxYear, new Date(sMs).getUTCFullYear()));
+    const eYr = Math.max(sYr, Math.min(maxYear, new Date(eMs).getUTCFullYear()));
+
+    startSel.value = String(sYr);
+    endSel.value = String(eYr);
+    sSlider.value = String(sYr);
+    eSlider.value = String(eYr);
+
+    if (fill) {
+      const span = Math.max(1, maxYear - minYear);
+      const leftPct = ((sYr - minYear) / span) * 100;
+      const rightPct = ((eYr - minYear) / span) * 100;
+      fill.style.left = leftPct + '%';
+      fill.style.width = Math.max(0, rightPct - leftPct) + '%';
+    }
+    if (resetBtn) {
+      resetBtn.style.display = STATE.timeframe === 'all' ? 'none' : 'inline-flex';
     }
   }
 
@@ -124,6 +230,7 @@ window.Smartly = window.Smartly || {};
     } else {
       el.textContent = '—';
     }
+    syncZoomControlsUI();
   }
 
   function computeDataBounds(json) {
@@ -184,6 +291,8 @@ window.Smartly = window.Smartly || {};
     STATE.colorMap = {};
     STATE.meta = { weights: {}, showInMain: false, result: null };
     STATE.timeframe = 'all';
+    STATE.customStartMs = NaN;
+    STATE.customEndMs = NaN;
     STATE.sourceUrl = opts.sourceUrl || null;
 
     STATE.data = json;
@@ -194,13 +303,14 @@ window.Smartly = window.Smartly || {};
     });
     STATE.detailActiveKey = STATE.strategyKeys[0];
     computeDataBounds(json);
+    initZoomControls();
 
     // Show refresh button only when loaded from remote Drive/URL
     const refreshBtn = document.getElementById('btn-refresh-data');
     if (refreshBtn) refreshBtn.style.display = STATE.sourceUrl ? 'inline-flex' : 'none';
 
     // Reset timeframe button UI
-    document.querySelectorAll('.tf-btn').forEach((b) => {
+    document.querySelectorAll('.tf-btn[data-tf]').forEach((b) => {
       b.classList.toggle('active', b.dataset.tf === 'all');
     });
 
@@ -254,7 +364,7 @@ window.Smartly = window.Smartly || {};
     safeRender('metaCompute', () => {
       STATE.meta.result = M.computeMetaPortfolio(STATE.data.strategies, STATE.meta.weights, range.startMs, range.endMs, 10000, STATE.rfRate || 0);
     });
-    safeRender('renderPerformanceChart', () => Charts.renderPerformanceChart(STATE, range));
+    safeRender('renderPerformanceChart', () => Charts.renderPerformanceChart(STATE, range, getZoomHandlers()));
     safeRender('renderDrawdownChart', () => Charts.renderDrawdownChart(STATE, range));
     safeRender('renderRiskReturnScatter', () => Charts.renderRiskReturnScatter(STATE, range));
     safeRender('renderSummaryTable', () => Tables.renderSummaryTable(STATE, range, jumpToStrategy));
@@ -263,7 +373,7 @@ window.Smartly = window.Smartly || {};
 
   function onMetaOverlayChanged() {
     const range = getActiveRange();
-    safeRender('renderPerformanceChart', () => Charts.renderPerformanceChart(STATE, range));
+    safeRender('renderPerformanceChart', () => Charts.renderPerformanceChart(STATE, range, getZoomHandlers()));
     safeRender('renderDrawdownChart', () => Charts.renderDrawdownChart(STATE, range));
     safeRender('renderRiskReturnScatter', () => Charts.renderRiskReturnScatter(STATE, range));
     safeRender('renderSummaryTable', () => Tables.renderSummaryTable(STATE, range, jumpToStrategy));
@@ -282,7 +392,7 @@ window.Smartly = window.Smartly || {};
     safeRender('renderRankStrip', renderRankStrip);
     safeRender('renderStrategyToolbar', renderStrategyToolbar);
     safeRender('renderMetaBuilder', () => MetaBuilder.render(STATE, range, onMetaOverlayChanged));
-    safeRender('renderPerformanceChart', () => Charts.renderPerformanceChart(STATE, range));
+    safeRender('renderPerformanceChart', () => Charts.renderPerformanceChart(STATE, range, getZoomHandlers()));
     safeRender('renderDrawdownChart', () => Charts.renderDrawdownChart(STATE, range));
     safeRender('renderRiskReturnScatter', () => Charts.renderRiskReturnScatter(STATE, range));
     safeRender('renderSummaryTable', () => Tables.renderSummaryTable(STATE, range, jumpToStrategy));
@@ -606,7 +716,7 @@ window.Smartly = window.Smartly || {};
     `;
     panels.appendChild(expGrid);
     safeRender('renderDetailDonut', () => Charts.renderAllocationDonut(STATE, 'detailDonut', 'chart-detail-donut', 'detail-alloc-legend', donutItems, 0, 'NOK'));
-    safeRender('renderExposureTable', () => Tables.renderExposureTable(s.weights_history, STATE.data.proxy_map, STATE.data.ticker_data_start, expGrid.querySelector('#exposure-wrap')));
+    safeRender('renderExposureTable', () => Tables.renderExposureTable(s.weights_history, STATE.data.proxy_map, STATE.data.ticker_data_start, expGrid.querySelector('#exposure-wrap'), STATE.data.asset_names));
 
     // 6. Allocation over time (FIXED stacked area)
     const allocCard = document.createElement('div');
@@ -974,12 +1084,51 @@ window.Smartly = window.Smartly || {};
     const tfBar = document.getElementById('timeframe-bar');
     if (tfBar) {
       tfBar.addEventListener('click', (e) => {
-        const btn = e.target.closest('.tf-btn');
+        const btn = e.target.closest('.tf-btn[data-tf]');
         if (!btn || !STATE.data) return;
         STATE.timeframe = btn.dataset.tf;
-        tfBar.querySelectorAll('.tf-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        STATE.customStartMs = NaN;
+        STATE.customEndMs = NaN;
+        tfBar.querySelectorAll('.tf-btn[data-tf]').forEach((b) => b.classList.toggle('active', b === btn));
         refreshRangeViews();
       });
+    }
+
+    // Equity Curve period zoom controls (year dropdowns + dual-range slider + reset)
+    const zoomStartSel = document.getElementById('zoom-start-year');
+    const zoomEndSel = document.getElementById('zoom-end-year');
+    const zoomSliderStart = document.getElementById('zoom-slider-start');
+    const zoomSliderEnd = document.getElementById('zoom-slider-end');
+    const zoomResetBtn = document.getElementById('btn-zoom-reset');
+
+    if (zoomStartSel && zoomEndSel) {
+      zoomStartSel.addEventListener('change', () => {
+        const s = Number(zoomStartSel.value);
+        const e = Math.max(s, Number(zoomEndSel.value));
+        applyCustomYearZoom(s, e);
+      });
+      zoomEndSel.addEventListener('change', () => {
+        const e = Number(zoomEndSel.value);
+        const s = Math.min(Number(zoomStartSel.value), e);
+        applyCustomYearZoom(s, e);
+      });
+    }
+    if (zoomSliderStart && zoomSliderEnd) {
+      zoomSliderStart.addEventListener('input', () => {
+        const s = Number(zoomSliderStart.value);
+        const e = Math.max(s, Number(zoomSliderEnd.value));
+        zoomSliderEnd.value = String(e);
+        applyCustomYearZoom(s, e);
+      });
+      zoomSliderEnd.addEventListener('input', () => {
+        const e = Number(zoomSliderEnd.value);
+        const s = Math.min(Number(zoomSliderStart.value), e);
+        zoomSliderStart.value = String(s);
+        applyCustomYearZoom(s, e);
+      });
+    }
+    if (zoomResetBtn) {
+      zoomResetBtn.addEventListener('click', onChartZoomReset);
     }
 
     // SPY & Risk-Free Rate reference controls
@@ -1030,7 +1179,7 @@ window.Smartly = window.Smartly || {};
         if (!btn) return;
         perfModeToggle.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === btn));
         STATE.perfMode = btn.dataset.mode;
-        if (STATE.data) Charts.renderPerformanceChart(STATE, getActiveRange());
+        if (STATE.data) Charts.renderPerformanceChart(STATE, getActiveRange(), getZoomHandlers());
       });
     }
 
@@ -1041,7 +1190,7 @@ window.Smartly = window.Smartly || {};
       document.querySelectorAll('#scale-toggle button').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       STATE.scale = btn.dataset.scale;
-      if (STATE.data) Charts.renderPerformanceChart(STATE, getActiveRange());
+      if (STATE.data) Charts.renderPerformanceChart(STATE, getActiveRange(), getZoomHandlers());
     });
 
     // Scatter X-axis toggle

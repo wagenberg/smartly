@@ -802,13 +802,13 @@ table.heatmap{
 }
 .alloc-legend{ display: flex; flex-direction: column; gap: 8px; }
 .alloc-legend-row{
-  display: flex; align-items: center; gap: 10px;
+  display: flex; align-items: flex-start; gap: 10px;
   font-family: var(--font-mono); font-size: 11px;
 }
-.alloc-legend-row .sw{ width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
-.alloc-legend-row .nm{ color: var(--bone-dim); flex: 1; }
-.alloc-legend-row .pc{ color: var(--bone); font-weight: 600; }
-.alloc-legend-row .amt{ color: var(--gold-dim); min-width: 90px; text-align: right; }
+.alloc-legend-row .sw{ width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; margin-top: 4px; }
+.alloc-legend-row .nm{ color: var(--bone-dim); flex: 1; min-width: 0; }
+.alloc-legend-row .pc{ color: var(--bone); font-weight: 600; flex-shrink: 0; margin-top: 1px; }
+.alloc-legend-row .amt{ color: var(--gold-dim); min-width: 90px; text-align: right; flex-shrink: 0; margin-top: 1px; }
 
 /* ============================================================
    EXPOSURE & PROXY METER
@@ -1407,6 +1407,169 @@ table.corr-table{ border-collapse: collapse; font-size: 11px; width: 100%; }
   gap: 16px;
 }
 
+/* ============================================================
+   ASSET TICKER + FULL NAME BADGE
+   ============================================================ */
+.asset-cell{
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 1px;
+  min-width: 0;
+  line-height: 1.25;
+}
+.asset-ticker{
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 11.5px;
+  color: var(--bone);
+  letter-spacing: 0.02em;
+}
+.asset-ticker.gold{ color: var(--gold); }
+.asset-ticker.muted{ color: var(--bone-faint); }
+.asset-fullname{
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--bone-faint);
+  white-space: normal;
+  max-width: 240px;
+  line-height: 1.25;
+}
+.asset-cell.compact .asset-fullname{
+  font-size: 9.5px;
+  max-width: 170px;
+}
+
+/* ============================================================
+   INTERACTIVE EQUITY CURVE PERIOD ZOOM & DUAL-RANGE SLIDER
+   ============================================================ */
+#chart-performance{
+  cursor: crosshair;
+  user-select: none;
+}
+.zoom-controls{
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hairline-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.zoom-meta{
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.zoom-label{
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold-dim);
+}
+.zoom-hint{
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--bone-faint);
+}
+.zoom-bar-row{
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.zoom-year-selects{
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.zoom-year-selects .qs-select{
+  padding: 4px 8px;
+  font-size: 11px;
+  min-width: 68px;
+}
+.zoom-sep{
+  color: var(--bone-faint);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.dual-range{
+  position: relative;
+  flex: 1;
+  min-width: 160px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+}
+.dual-range-track{
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ink-4);
+  pointer-events: none;
+}
+.dual-range-fill{
+  position: absolute;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--gold);
+  pointer-events: none;
+}
+.dual-range input[type="range"]{
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 22px;
+  margin: 0;
+  background: transparent;
+  pointer-events: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.dual-range input[type="range"]::-webkit-slider-runnable-track{
+  height: 4px;
+  background: transparent;
+}
+.dual-range input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: auto;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--gold);
+  border: 2px solid var(--ink-1);
+  box-shadow: 0 0 0 1px rgba(201,169,97,0.45);
+  cursor: ew-resize;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.dual-range input[type="range"]::-webkit-slider-thumb:hover{
+  background: var(--gold-bright);
+  transform: scale(1.15);
+}
+.dual-range input[type="range"]::-moz-range-track{
+  height: 4px;
+  background: transparent;
+}
+.dual-range input[type="range"]::-moz-range-thumb{
+  pointer-events: auto;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--gold);
+  border: 2px solid var(--ink-1);
+  box-shadow: 0 0 0 1px rgba(201,169,97,0.45);
+  cursor: ew-resize;
+}
+
 </style>
 
 <!-- Lokale offline vendor-biblioteker (ingen CDN nødvendig) -->
@@ -1598,6 +1761,114 @@ Smartly.Utils = (() => {
     Jul: 'Jul', Aug: 'Aug', Sep: 'Sep', Oct: 'Okt', Nov: 'Nov', Dec: 'Des'
   };
 
+  const ASSET_META = {
+    // ETFs
+    SPY: { name: 'SPDR S&P 500 ETF Trust', short: 'S&P 500' },
+    QQQ: { name: 'Invesco QQQ Trust', short: 'Nasdaq-100' },
+    IWM: { name: 'iShares Russell 2000 ETF', short: 'USA Småselskaper' },
+    IWD: { name: 'iShares Russell 1000 Value ETF', short: 'USA Verdi' },
+    IWN: { name: 'iShares Russell 2000 Value ETF', short: 'USA Små Verdi' },
+    IVE: { name: 'iShares S&P 500 Value ETF', short: 'S&P 500 Verdi' },
+    MTUM: { name: 'iShares MSCI USA Momentum Factor ETF', short: 'USA Momentum' },
+    SCHD: { name: 'Schwab U.S. Dividend Equity ETF', short: 'USA Utbytte' },
+    EFA: { name: 'iShares MSCI EAFE ETF', short: 'Utviklede eks. USA' },
+    VGK: { name: 'Vanguard FTSE Europe ETF', short: 'Europa' },
+    EWJ: { name: 'iShares MSCI Japan ETF', short: 'Japan' },
+    SCZ: { name: 'iShares MSCI EAFE Small-Cap ETF', short: 'Intl. Småselskaper' },
+    EEM: { name: 'iShares MSCI Emerging Markets ETF', short: 'Fremvoksende' },
+    VNQ: { name: 'Vanguard Real Estate ETF', short: 'USA Eiendom' },
+    IYR: { name: 'iShares U.S. Real Estate ETF', short: 'USA Eiendom' },
+    REM: { name: 'iShares Mortgage Real Estate ETF', short: 'Boliglån-REIT' },
+    RWX: { name: 'SPDR Dow Jones Intl. Real Estate ETF', short: 'Intl. Eiendom' },
+    XLRE: { name: 'Real Estate Select Sector SPDR Fund', short: 'Eiendom' },
+    XLE: { name: 'Energy Select Sector SPDR Fund', short: 'Energi' },
+    XLK: { name: 'Technology Select Sector SPDR Fund', short: 'Teknologi' },
+    XLU: { name: 'Utilities Select Sector SPDR Fund', short: 'Forsyning' },
+    XLP: { name: 'Consumer Staples Select Sector SPDR Fund', short: 'Dagligvarer' },
+    XLY: { name: 'Consumer Discretionary Select Sector SPDR Fund', short: 'Syklisk Konsum' },
+    XLI: { name: 'Industrial Select Sector SPDR Fund', short: 'Industri' },
+    XLF: { name: 'Financial Select Sector SPDR Fund', short: 'Finans' },
+    XLB: { name: 'Materials Select Sector SPDR Fund', short: 'Materialer' },
+    XLV: { name: 'Health Care Select Sector SPDR Fund', short: 'Helse' },
+    AGG: { name: 'iShares Core U.S. Aggregate Bond ETF', short: 'USA Obligasjoner' },
+    LQD: { name: 'iShares iBoxx $ IG Corporate Bond ETF', short: 'Selskapsobl. IG' },
+    HYG: { name: 'iShares iBoxx $ High Yield Corporate Bond ETF', short: 'Høyrenteobl.' },
+    TLT: { name: 'iShares 20+ Year Treasury Bond ETF', short: 'USA Stat 20+ år' },
+    IEF: { name: 'iShares 7-10 Year Treasury Bond ETF', short: 'USA Stat 7–10 år' },
+    TIP: { name: 'iShares TIPS Bond ETF', short: 'Inflasjonsobl. TIPS' },
+    BWX: { name: 'SPDR Bloomberg Intl. Treasury Bond ETF', short: 'Intl. Statsobl.' },
+    SHV: { name: 'iShares Short Treasury Bond ETF', short: 'Korte Statsobl. / Cash' },
+    SHY: { name: 'iShares 1-3 Year Treasury Bond ETF', short: 'USA Stat 1–3 år' },
+    BIL: { name: 'SPDR Bloomberg 1-3 Month T-Bill ETF', short: 'T-Bills 1–3 mnd' },
+    SGOV: { name: 'iShares 0-3 Month Treasury Bond ETF', short: 'T-Bills 0–3 mnd' },
+    GLD: { name: 'SPDR Gold Shares', short: 'Gull' },
+    DBC: { name: 'Invesco DB Commodity Index Fund', short: 'Råvarer' },
+    PDBC: { name: 'Invesco Optimum Yield Diversified Commodity ETF', short: 'Råvarer' },
+    // Proxies & mutual funds
+    VFINX: { name: 'Vanguard 500 Index Fund', short: 'S&P 500 (Proxy)' },
+    FOCPX: { name: 'Fidelity OTC Portfolio', short: 'Vekst/Tek (Proxy)' },
+    NAESX: { name: 'Vanguard Small-Cap Index Fund', short: 'Småselskaper (Proxy)' },
+    VIVAX: { name: 'Vanguard Value Index Fund', short: 'Verdi (Proxy)' },
+    PRITX: { name: 'T. Rowe Price Intl. Stock Fund', short: 'Intl. Aksjer (Proxy)' },
+    PRMSX: { name: 'T. Rowe Price Emerging Markets Fund', short: 'Fremvoksende (Proxy)' },
+    VBMFX: { name: 'Vanguard Total Bond Market Fund', short: 'Obligasjoner (Proxy)' },
+    VWESX: { name: 'Vanguard Long-Term Investment-Grade Fund', short: 'Selskapsobl. (Proxy)' },
+    VWEHX: { name: 'Vanguard High-Yield Corporate Fund', short: 'Høyrente (Proxy)' },
+    VUSTX: { name: 'Vanguard Long-Term Treasury Fund', short: 'Stat 20+ år (Proxy)' },
+    VFITX: { name: 'Vanguard Intermediate-Term Treasury Fund', short: 'Stat 7–10 år (Proxy)' },
+    VFISX: { name: 'Vanguard Short-Term Treasury Fund', short: 'Korte Stat (Proxy)' },
+    VIPSX: { name: 'Vanguard Inflation-Protected Securities Fund', short: 'TIPS (Proxy)' },
+    VGSIX: { name: 'Vanguard Real Estate Index Fund', short: 'Eiendom (Proxy)' },
+    CSRSX: { name: 'Cohen & Steers Realty Shares', short: 'Eiendom (Proxy)' },
+    FKRCX: { name: 'Franklin Gold & Precious Metals Fund', short: 'Gull (Proxy)' },
+    PRNEX: { name: 'T. Rowe Price New Era Fund', short: 'Råvarer (Proxy)' },
+    VGENX: { name: 'Vanguard Energy Fund', short: 'Energi (Proxy)' },
+    FKUTX: { name: 'Franklin Utilities Fund', short: 'Forsyning (Proxy)' },
+    VGHCX: { name: 'Vanguard Health Care Fund', short: 'Helse (Proxy)' },
+    BEPEX: { name: 'BrandywineGLOBAL Intl. Bond Fund', short: 'Intl. Obl. (Proxy)' },
+    VEIEX: { name: 'Vanguard Emerging Markets Stock Index', short: 'Fremvoksende (Proxy)' },
+    GOLDX: { name: 'Gold Proxy', short: 'Gull (Proxy)' },
+    PCRAX: { name: 'PIMCO CommodityRealReturn Fund', short: 'Råvarer (Proxy)' },
+    NDX: { name: 'Nasdaq-100 Index', short: 'Nasdaq-100 (Indeks)' },
+    CASH: { name: 'Kontanter', short: 'Kontanter' }
+  };
+
+  function getAssetName(ticker, extraMap) {
+    if (!ticker) return '';
+    const key = String(ticker).toUpperCase();
+    if (extraMap && (extraMap[ticker] || extraMap[key])) {
+      return String(extraMap[ticker] || extraMap[key]);
+    }
+    return ASSET_META[key] ? ASSET_META[key].name : '';
+  }
+
+  function getAssetShort(ticker, extraMap) {
+    if (!ticker) return '';
+    const key = String(ticker).toUpperCase();
+    if (ASSET_META[key] && ASSET_META[key].short) return ASSET_META[key].short;
+    return getAssetName(ticker, extraMap);
+  }
+
+  function formatAssetLabel(ticker, extraMap) {
+    if (!ticker) return '—';
+    const full = getAssetName(ticker, extraMap);
+    return full ? `${ticker} — ${full}` : String(ticker);
+  }
+
+  function assetBadgeHtml(ticker, extraMap, opts = {}) {
+    if (!ticker) return '—';
+    const full = getAssetName(ticker, extraMap);
+    const short = getAssetShort(ticker, extraMap);
+    const sub = opts.compact ? (short || full) : full;
+    const titleAttr = full ? `${ticker} — ${full}` : String(ticker);
+    const cls = opts.compact ? 'asset-cell compact' : 'asset-cell';
+    const tickCls = opts.gold ? 'asset-ticker gold' : (opts.muted ? 'asset-ticker muted' : 'asset-ticker');
+    return `<div class="${cls}" title="${escapeHtml(titleAttr)}">
+      <span class="${tickCls}">${escapeHtml(ticker)}</span>
+      ${sub ? `<span class="asset-fullname">${escapeHtml(sub)}</span>` : ''}
+    </div>`;
+  }
+
   function colorForIndex(i) {
     return PALETTE[Math.abs(i) % PALETTE.length];
   }
@@ -1761,6 +2032,11 @@ Smartly.Utils = (() => {
     PALETTE,
     MONTHS,
     MONTHS_NO,
+    ASSET_META,
+    getAssetName,
+    getAssetShort,
+    formatAssetLabel,
+    assetBadgeHtml,
     colorForIndex,
     escapeHtml,
     hexToRgba,
@@ -2654,12 +2930,132 @@ Smartly.Charts = (() => {
     };
   }
 
+  function getTimeUnitForRange(range) {
+    if (!range || !isFinite(range.startMs) || !isFinite(range.endMs)) return 'year';
+    const spanYears = (range.endMs - range.startMs) / (365.25 * 86400000);
+    if (spanYears < 2) return 'month';
+    if (spanYears < 5) return 'quarter';
+    return 'year';
+  }
+
+  function makeDragSelectPlugin() {
+    return {
+      id: 'dragSelectOverlay',
+      afterDraw(chart) {
+        const ds = chart.canvas && chart.canvas._dragState;
+        if (!ds || !ds.active || Math.abs(ds.currX - ds.startX) < 4) return;
+        const area = chart.chartArea;
+        if (!area) return;
+        const x1 = Math.max(area.left, Math.min(ds.startX, ds.currX));
+        const x2 = Math.min(area.right, Math.max(ds.startX, ds.currX));
+        const ctx = chart.ctx;
+        ctx.save();
+        ctx.fillStyle = 'rgba(201, 169, 97, 0.14)';
+        ctx.fillRect(x1, area.top, x2 - x1, area.bottom - area.top);
+        ctx.strokeStyle = 'rgba(201, 169, 97, 0.78)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x1, area.top);
+        ctx.lineTo(x1, area.bottom);
+        ctx.moveTo(x2, area.top);
+        ctx.lineTo(x2, area.bottom);
+        ctx.stroke();
+
+        const xScale = chart.scales && chart.scales.x;
+        if (xScale && x2 - x1 >= 36) {
+          const dStart = U.fmt.date(xScale.getValueForPixel(x1));
+          const dEnd = U.fmt.date(xScale.getValueForPixel(x2));
+          const txt = `${dStart} – ${dEnd}`;
+          ctx.font = "10px 'JetBrains Mono', monospace";
+          const tw = ctx.measureText(txt).width;
+          const labelW = tw + 12;
+          const labelX = Math.max(area.left + 2, Math.min(area.right - labelW - 2, (x1 + x2 - labelW) / 2));
+          const labelY = area.top + 8;
+          ctx.fillStyle = 'rgba(11, 13, 16, 0.9)';
+          ctx.fillRect(labelX, labelY, labelW, 18);
+          ctx.strokeStyle = 'rgba(201, 169, 97, 0.65)';
+          ctx.strokeRect(labelX, labelY, labelW, 18);
+          ctx.fillStyle = '#E0C589';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(txt, labelX + labelW / 2, labelY + 9);
+        }
+        ctx.restore();
+      }
+    };
+  }
+
+  function bindPerformanceDragZoom(canvas, state, zoomHandlers) {
+    canvas._zoomHandlers = zoomHandlers || null;
+    if (!canvas._dragState) {
+      canvas._dragState = { active: false, startX: 0, currX: 0 };
+    }
+    if (canvas.dataset.dragZoomBound === '1') return;
+    canvas.dataset.dragZoomBound = '1';
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      const chart = state.charts.performance;
+      if (!chart || !chart.chartArea) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const a = chart.chartArea;
+      if (x < a.left || x > a.right || y < a.top || y > a.bottom) return;
+      canvas._dragState = { active: true, startX: x, currX: x };
+      const tip = document.getElementById('qs-tooltip');
+      if (tip) tip.classList.remove('show');
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      const ds = canvas._dragState;
+      if (!ds || !ds.active) return;
+      const chart = state.charts.performance;
+      if (!chart || !chart.chartArea) { ds.active = false; return; }
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      ds.currX = Math.max(chart.chartArea.left, Math.min(chart.chartArea.right, x));
+      chart.draw();
+    });
+
+    window.addEventListener('mouseup', () => {
+      const ds = canvas._dragState;
+      if (!ds || !ds.active) return;
+      const chart = state.charts.performance;
+      const startX = ds.startX;
+      const currX = ds.currX;
+      ds.active = false;
+      if (!chart || !chart.scales || !chart.scales.x) return;
+      if (Math.abs(currX - startX) < 14) {
+        chart.draw();
+        return;
+      }
+      const x1 = Math.min(startX, currX);
+      const x2 = Math.max(startX, currX);
+      const startMs = chart.scales.x.getValueForPixel(x1);
+      const endMs = chart.scales.x.getValueForPixel(x2);
+      chart.draw();
+      if (isFinite(startMs) && isFinite(endMs) && (endMs - startMs) >= 45 * 86400000) {
+        if (canvas._zoomHandlers && typeof canvas._zoomHandlers.onZoom === 'function') {
+          canvas._zoomHandlers.onZoom(startMs, endMs);
+        }
+      }
+    });
+
+    canvas.addEventListener('dblclick', () => {
+      if (canvas._zoomHandlers && typeof canvas._zoomHandlers.onReset === 'function') {
+        canvas._zoomHandlers.onReset();
+      }
+    });
+  }
+
   /* 1. EQUITY CURVE / RELATIVE STRENGTH VS SPY */
-  function renderPerformanceChart(state, range) {
+  function renderPerformanceChart(state, range, zoomHandlers) {
     const canvas = document.getElementById('chart-performance');
     if (!canvas || typeof Chart === 'undefined') return;
     destroyChart(state, 'performance');
     bindTooltipHide(canvas);
+    bindPerformanceDragZoom(canvas, state, zoomHandlers);
 
     const isRelative = state.perfMode === 'relative' && state.data.benchmark_series && state.data.benchmark_series.length;
     const isLog = !isRelative && state.scale === 'logarithmic';
@@ -2789,8 +3185,8 @@ Smartly.Charts = (() => {
     }
 
     const plugins = isRelative
-      ? [makeRefLinePlugin(100, `${benchTicker} = 100`, 'rgba(169,180,194,0.6)')]
-      : [];
+      ? [makeRefLinePlugin(100, `${benchTicker} = 100`, 'rgba(169,180,194,0.6)'), makeDragSelectPlugin()]
+      : [makeDragSelectPlugin()];
 
     state.charts.performance = new Chart(canvas.getContext('2d'), {
       type: 'line',
@@ -2806,7 +3202,7 @@ Smartly.Charts = (() => {
         scales: {
           x: {
             type: 'time',
-            time: { unit: isFinite(range.startMs) && isFinite(range.endMs) && (range.endMs - range.startMs) < 3 * 365 * 86400000 ? 'quarter' : 'year' },
+            time: { unit: getTimeUnitForRange(range) },
             grid: { color: '#1E2227', drawTicks: false },
             ticks: { color: '#6E6C68', font: { size: 10 }, maxRotation: 0, maxTicksLimit: 12 },
             border: { color: '#2A2F37' }
@@ -2932,7 +3328,7 @@ Smartly.Charts = (() => {
         scales: {
           x: {
             type: 'time',
-            time: { unit: isFinite(range.startMs) && isFinite(range.endMs) && (range.endMs - range.startMs) < 3 * 365 * 86400000 ? 'quarter' : 'year' },
+            time: { unit: getTimeUnitForRange(range) },
             grid: { display: false },
             ticks: { color: '#6E6C68', font: { size: 10 }, maxRotation: 0, maxTicksLimit: 12 },
             border: { color: '#2A2F37' }
@@ -3119,10 +3515,14 @@ Smartly.Charts = (() => {
     // Sort assets by total average exposure so largest layers sit cleanly at the bottom
     const assets = Object.keys(assetTotals).sort((a, b) => assetTotals[b] - assetTotals[a]);
 
+    const assetNames = state.data && state.data.asset_names;
     const datasets = assets.map((asset, i) => {
       const col = U.colorForIndex(i);
+      const shortName = U.getAssetShort(asset, assetNames);
+      const legendLabel = shortName && shortName !== asset ? `${asset} (${shortName})` : asset;
       return {
-        label: asset,
+        label: legendLabel,
+        _fullLabel: U.formatAssetLabel(asset, assetNames),
         data: dates.map((d) => ({
           x: U.parseDateMs(d),
           y: ((lookup[d] && lookup[d][asset]) ? lookup[d][asset] : 0) * 100
@@ -3183,7 +3583,7 @@ Smartly.Charts = (() => {
             filter: (item) => item.parsed.y > 0.05,
             callbacks: {
               title: (items) => items.length ? U.fmt.date(items[0].parsed.x) : '',
-              label: (item) => `${item.dataset.label}: ${item.parsed.y.toFixed(1)}%`
+              label: (item) => `${item.dataset._fullLabel || item.dataset.label}: ${item.parsed.y.toFixed(1)}%`
             }
           }
         }
@@ -3205,11 +3605,12 @@ Smartly.Charts = (() => {
       return;
     }
 
+    const assetNames = state.data && state.data.asset_names;
     const colors = clean.map((_, i) => U.colorForIndex(i));
     state.charts[chartKey] = new Chart(canvas.getContext('2d'), {
       type: 'doughnut',
       data: {
-        labels: clean.map((it) => it.asset),
+        labels: clean.map((it) => U.formatAssetLabel(it.asset, assetNames)),
         datasets: [{
           data: clean.map((it) => it.weight * 100),
           backgroundColor: colors,
@@ -3244,7 +3645,7 @@ Smartly.Charts = (() => {
           : '';
         return `<div class="alloc-legend-row">
           <span class="sw" style="background:${colors[i]};"></span>
-          <span class="nm">${U.escapeHtml(it.asset)}</span>
+          <span class="nm">${U.assetBadgeHtml(it.asset, assetNames)}</span>
           <span class="pc">${(it.weight * 100).toFixed(1)}%</span>
           ${amtHtml}
         </div>`;
@@ -3763,7 +4164,7 @@ Smartly.Tables = (() => {
   }
 
   /* ASSET EXPOSURE & PROXY COVERAGE (NY) */
-  function renderExposureTable(weightsHistory, proxyMap, tickerDataStart, container) {
+  function renderExposureTable(weightsHistory, proxyMap, tickerDataStart, container, assetNames) {
     if (!container) return;
     const stats = M.computeExposureAndProxyStats(weightsHistory, proxyMap, tickerDataStart);
     if (!stats.assets.length) {
@@ -3788,7 +4189,7 @@ Smartly.Tables = (() => {
 
     stats.assets.forEach((a) => {
       html += `<tr>
-        <td style="font-family:var(--font-mono); color:${a.currentWeightPct > 0.1 ? 'var(--gold)' : 'var(--bone)'};">${U.escapeHtml(a.asset)}</td>
+        <td>${U.assetBadgeHtml(a.asset, assetNames, { gold: a.currentWeightPct > 0.1 })}</td>
         <td>${a.avgWeightPct.toFixed(1)}%</td>
         <td style="width:110px;"><div class="exposure-bar"><div class="exposure-bar-fill" style="width:${Math.min(100, a.avgWeightPct * 1.5).toFixed(1)}%;"></div></div></td>
         <td class="cell-faint">${a.pctTimeHeld.toFixed(1)}%</td>
@@ -3801,16 +4202,17 @@ Smartly.Tables = (() => {
   }
 
   /* PROXY CELL HTML (unified) */
-  function buildProxyCellHtml(asset, date, proxyMap, tickerDataStart) {
+  function buildProxyCellHtml(asset, date, proxyMap, tickerDataStart, assetNames) {
     if (!proxyMap || !tickerDataStart) return '<span class="cell-faint">—</span>';
     const res = M.resolveProxyChain(asset, date, proxyMap, tickerDataStart);
     if (!res.isProxy) {
       const startInfo = tickerDataStart[asset] ? `fra ${tickerDataStart[asset]}` : 'tilgjengelig';
-      return `<span style="font-family:var(--font-mono); font-size:10px; color:var(--signal-pos);" title="${U.escapeHtml(asset)} (${U.escapeHtml(startInfo)})">✓ Original</span>`;
+      const fullAsset = U.formatAssetLabel(asset, assetNames);
+      return `<span style="font-family:var(--font-mono); font-size:10px; color:var(--signal-pos);" title="${U.escapeHtml(fullAsset)} (${U.escapeHtml(startInfo)})">✓ Original</span>`;
     }
-    const chainTitle = res.chain.map((c) => c.ticker + (c.start ? ` (fra ${c.start})` : '')).join(' → ');
+    const chainTitle = res.chain.map((c) => U.formatAssetLabel(c.ticker, assetNames) + (c.start ? ` (fra ${c.start})` : '')).join(' → ');
     const chainShort = res.chain.map((c) => c.ticker).join(' → ');
-    return `<span class="proxy-chip" title="${U.escapeHtml(asset)} ikke tilgjengelig ${U.escapeHtml(date)}\nProxy-kjede: ${U.escapeHtml(chainTitle)}">${U.escapeHtml(res.usedTicker)}</span><span class="proxy-chain">${U.escapeHtml(chainShort)}</span>`;
+    return `<span class="proxy-chip" title="${U.escapeHtml(U.formatAssetLabel(asset, assetNames))} ikke tilgjengelig ${U.escapeHtml(date)}\nProxy-kjede: ${U.escapeHtml(chainTitle)}">${U.escapeHtml(res.usedTicker)}</span><span class="proxy-chain">${U.escapeHtml(chainShort)}</span>`;
   }
 
   /* TRANSACTION LOG + CALCULATOR + CSV EXPORT */
@@ -3823,6 +4225,7 @@ Smartly.Tables = (() => {
 
     const proxyMap = state.data.proxy_map;
     const dataStart = state.data.ticker_data_start;
+    const assetNames = state.data.asset_names;
     const byDate = {};
     weightsHistory.forEach((r) => {
       if (!r || !r.date || !r.asset) return;
@@ -3873,8 +4276,8 @@ Smartly.Tables = (() => {
     html += `<div style="font-family:var(--font-mono); font-size:10px; letter-spacing:0.1em; text-transform:uppercase; color:var(--bone-faint); margin-bottom:10px;">Alle perioder (${dates.length} rebalanseringer)</div>`;
     html += `<div class="tx-toolbar">
       <div class="tx-filters">
-        <input id="tx-filter-asset" class="qs-input" placeholder="Filtrer etter asset (f.eks. SPY)..." style="width:210px;">
-        <input id="tx-filter-date" class="qs-input" placeholder="Filtrer etter år (f.eks. 2022)..." style="width:190px;">
+        <input id="tx-filter-asset" class="qs-input" placeholder="Filtrer ticker/navn (XLE, Energi)..." style="width:270px;">
+        <input id="tx-filter-date" class="qs-input" placeholder="Filtrer år (f.eks. 2022)..." style="width:205px;">
         <span id="tx-count" style="color:var(--bone-faint); font-family:var(--font-mono); font-size:11px;"></span>
       </div>
       <button class="toolbar-btn gold" id="btn-tx-export-csv">↓ Eksporter CSV</button>
@@ -3908,8 +4311,8 @@ Smartly.Tables = (() => {
         const deltaStr = prev !== null ? (delta > 0 ? '+' + (delta * 100).toFixed(1) + '%' : (delta * 100).toFixed(1) + '%') : '—';
         const txCls = txType === 'SOLGT' ? 'cell-neg' : (txType.includes('KJ') || txType.includes('ØKT') || txType === 'NY') ? 'cell-pos' : 'cell-faint';
         rowsHtml += `<tr>
-          <td style="font-family:var(--font-mono); font-weight:600; color:var(--gold);">${U.escapeHtml(asset)}</td>
-          <td>${buildProxyCellHtml(asset, lastDate, proxyMap, dataStart)}</td>
+          <td>${U.assetBadgeHtml(asset, assetNames, { gold: true })}</td>
+          <td>${buildProxyCellHtml(asset, lastDate, proxyMap, dataStart, assetNames)}</td>
           <td>${(curr * 100).toFixed(1)}%</td>
           <td style="color:var(--gold-bright);">${U.fmt.currency(curr * cap, sym)}</td>
           <td class="${delta > 0.001 ? 'cell-pos' : delta < -0.001 ? 'cell-neg' : 'cell-faint'}">${deltaStr}</td>
@@ -3921,8 +4324,8 @@ Smartly.Tables = (() => {
         const sold = Object.keys(prevRow).filter((a) => prevRow[a] > 0.001 && (!lastRow[a] || lastRow[a] < 0.001));
         sold.forEach((asset) => {
           rowsHtml += `<tr>
-            <td style="font-family:var(--font-mono); color:var(--bone-faint);">${U.escapeHtml(asset)}</td>
-            <td>${buildProxyCellHtml(asset, lastDate, proxyMap, dataStart)}</td>
+            <td>${U.assetBadgeHtml(asset, assetNames, { muted: true })}</td>
+            <td>${buildProxyCellHtml(asset, lastDate, proxyMap, dataStart, assetNames)}</td>
             <td class="cell-faint">0.0%</td>
             <td class="cell-faint">${U.fmt.currency(0, sym)}</td>
             <td class="cell-neg">-${(prevRow[asset] * 100).toFixed(1)}%</td>
@@ -3975,7 +4378,11 @@ Smartly.Tables = (() => {
       let rows = txRows;
       if (filterAsset) {
         const fa = filterAsset.toLowerCase();
-        rows = rows.filter((r) => r.asset.toLowerCase().includes(fa));
+        rows = rows.filter((r) => {
+          const fullName = U.getAssetName(r.asset, assetNames).toLowerCase();
+          const shortName = U.getAssetShort(r.asset, assetNames).toLowerCase();
+          return r.asset.toLowerCase().includes(fa) || fullName.includes(fa) || shortName.includes(fa);
+        });
       }
       if (filterDate) {
         rows = rows.filter((r) => r.date.includes(filterDate));
@@ -3990,8 +4397,8 @@ Smartly.Tables = (() => {
         const isLast = r.date === lastDate;
         return `<tr style="${isLast ? 'background:rgba(201,169,97,0.04);' : ''}">
           <td data-sort="${U.escapeHtml(r.date)}" style="font-family:var(--font-mono); color:var(--bone-dim);">${U.escapeHtml(r.date)}${isLast ? ' <span style="color:var(--gold); font-size:9px;">●</span>' : ''}</td>
-          <td data-sort="${U.escapeHtml(r.asset)}" style="font-family:var(--font-mono); font-weight:600; color:${isLast ? 'var(--gold)' : 'var(--bone)'};">${U.escapeHtml(r.asset)}</td>
-          <td data-sort="${U.escapeHtml(proxyMap && dataStart ? M.resolveProxyChain(r.asset, r.date, proxyMap, dataStart).usedTicker : '')}">${buildProxyCellHtml(r.asset, r.date, proxyMap, dataStart)}</td>
+          <td data-sort="${U.escapeHtml(r.asset)}">${U.assetBadgeHtml(r.asset, assetNames, { gold: isLast })}</td>
+          <td data-sort="${U.escapeHtml(proxyMap && dataStart ? M.resolveProxyChain(r.asset, r.date, proxyMap, dataStart).usedTicker : '')}">${buildProxyCellHtml(r.asset, r.date, proxyMap, dataStart, assetNames)}</td>
           <td data-sort="${r.curr}">${(r.curr * 100).toFixed(1)}%</td>
           <td data-sort="${r.prev !== null ? r.prev : ''}" class="cell-faint">${r.prev !== null ? (r.prev * 100).toFixed(1) + '%' : '—'}</td>
           <td data-sort="${r.delta !== null ? r.delta : ''}" class="${deltaCls}">${deltaStr}</td>
@@ -4015,10 +4422,11 @@ Smartly.Tables = (() => {
     const csvBtn = container.querySelector('#btn-tx-export-csv');
     if (csvBtn) {
       csvBtn.addEventListener('click', () => {
-        const headers = ['Dato', 'Asset', 'Proxy brukt', 'Allokering (%)', 'Forrige (%)', 'Endring (%)', 'Status'];
+        const headers = ['Dato', 'Asset', 'Navn', 'Proxy brukt', 'Allokering (%)', 'Forrige (%)', 'Endring (%)', 'Status'];
         const csvRows = currentFiltered.map((r) => [
           r.date,
           r.asset,
+          U.getAssetName(r.asset, assetNames),
           (proxyMap && dataStart) ? M.resolveProxyChain(r.asset, r.date, proxyMap, dataStart).usedTicker : r.asset,
           (r.curr * 100).toFixed(2),
           r.prev !== null ? (r.prev * 100).toFixed(2) : '',
@@ -4404,9 +4812,11 @@ Smartly.MetaBuilder = (() => {
         }
         const cap = state.calcCapital || 0;
         const sym = state.calcCurrency || 'NOK';
-        const headers = ['Asset', 'Vekt (%)', `Beløp (${sym})`, 'Dato'];
+        const assetNames = state.data && state.data.asset_names;
+        const headers = ['Asset', 'Navn', 'Vekt (%)', `Beløp (${sym})`, 'Dato'];
         const rows = state.meta.result.allocationList.map((it) => [
           it.asset,
+          U.getAssetName(it.asset, assetNames),
           (it.weight * 100).toFixed(2),
           (it.weight * cap).toFixed(2),
           state.meta.result.allocationDate || ''
@@ -5012,6 +5422,8 @@ window.Smartly = window.Smartly || {};
     scatterX: 'vol',
     rollingYears: 3,
     timeframe: 'all',
+    customStartMs: NaN,
+    customEndMs: NaN,
     dataMinMs: NaN,
     dataMaxMs: NaN,
     detailActiveKey: null,
@@ -5063,9 +5475,113 @@ window.Smartly = window.Smartly || {};
       case 'gfc': return { startMs: U.parseDateMs('2007-10-01'), endMs: U.parseDateMs('2009-03-31'), label: 'Finanskrisen (2007–2009)' };
       case 'covid': return { startMs: U.parseDateMs('2019-12-31'), endMs: U.parseDateMs('2020-06-30'), label: 'COVID-19 (2020)' };
       case '2022': return { startMs: U.parseDateMs('2021-12-31'), endMs: U.parseDateMs('2022-12-31'), label: 'Rentesjokket (2022)' };
+      case 'custom': return { startMs: STATE.customStartMs, endMs: STATE.customEndMs, label: 'Valgt periode' };
       case 'all':
       default:
         return { startMs: NaN, endMs: NaN, label: 'All historikk' };
+    }
+  }
+
+  function getZoomHandlers() {
+    return { onZoom: onChartZoomRange, onReset: onChartZoomReset };
+  }
+
+  function onChartZoomRange(startMs, endMs) {
+    if (!STATE.data || !isFinite(startMs) || !isFinite(endMs)) return;
+    const minMs = Math.max(STATE.dataMinMs, Math.min(startMs, endMs));
+    const maxMs = Math.min(STATE.dataMaxMs, Math.max(startMs, endMs));
+    if (maxMs - minMs < 45 * 86400000) return;
+    STATE.timeframe = 'custom';
+    STATE.customStartMs = minMs;
+    STATE.customEndMs = maxMs;
+    document.querySelectorAll('.tf-btn[data-tf]').forEach((b) => b.classList.remove('active'));
+    refreshRangeViews();
+  }
+
+  function onChartZoomReset() {
+    if (!STATE.data) return;
+    STATE.timeframe = 'all';
+    STATE.customStartMs = NaN;
+    STATE.customEndMs = NaN;
+    document.querySelectorAll('.tf-btn[data-tf]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.tf === 'all');
+    });
+    refreshRangeViews();
+  }
+
+  function applyCustomYearZoom(yStart, yEnd) {
+    if (!STATE.data) return;
+    const minYear = new Date(STATE.dataMinMs).getUTCFullYear();
+    const maxYear = new Date(STATE.dataMaxMs).getUTCFullYear();
+    const sYr = Math.max(minYear, Math.min(maxYear, Number(yStart)));
+    const eYr = Math.max(sYr, Math.min(maxYear, Number(yEnd)));
+    STATE.timeframe = 'custom';
+    STATE.customStartMs = Math.max(STATE.dataMinMs, Date.UTC(sYr, 0, 1));
+    STATE.customEndMs = Math.min(STATE.dataMaxMs, Date.UTC(eYr, 11, 31, 23, 59, 59));
+    document.querySelectorAll('.tf-btn[data-tf]').forEach((b) => b.classList.remove('active'));
+    refreshRangeViews();
+  }
+
+  function initZoomControls() {
+    const startSel = document.getElementById('zoom-start-year');
+    const endSel = document.getElementById('zoom-end-year');
+    const sSlider = document.getElementById('zoom-slider-start');
+    const eSlider = document.getElementById('zoom-slider-end');
+    if (!startSel || !endSel || !sSlider || !eSlider) return;
+    if (!isFinite(STATE.dataMinMs) || !isFinite(STATE.dataMaxMs)) return;
+
+    const minYear = new Date(STATE.dataMinMs).getUTCFullYear();
+    const maxYear = new Date(STATE.dataMaxMs).getUTCFullYear();
+
+    const opts = [];
+    for (let y = minYear; y <= maxYear; y++) {
+      opts.push(`<option value="${y}">${y}</option>`);
+    }
+    startSel.innerHTML = opts.join('');
+    endSel.innerHTML = opts.join('');
+
+    sSlider.min = String(minYear);
+    sSlider.max = String(maxYear);
+    sSlider.step = '1';
+    eSlider.min = String(minYear);
+    eSlider.max = String(maxYear);
+    eSlider.step = '1';
+
+    syncZoomControlsUI();
+  }
+
+  function syncZoomControlsUI() {
+    const startSel = document.getElementById('zoom-start-year');
+    const endSel = document.getElementById('zoom-end-year');
+    const sSlider = document.getElementById('zoom-slider-start');
+    const eSlider = document.getElementById('zoom-slider-end');
+    const fill = document.getElementById('zoom-range-fill');
+    const resetBtn = document.getElementById('btn-zoom-reset');
+    if (!startSel || !endSel || !sSlider || !eSlider) return;
+    if (!isFinite(STATE.dataMinMs) || !isFinite(STATE.dataMaxMs)) return;
+
+    const minYear = new Date(STATE.dataMinMs).getUTCFullYear();
+    const maxYear = new Date(STATE.dataMaxMs).getUTCFullYear();
+    const range = getActiveRange();
+    const sMs = isFinite(range.startMs) ? range.startMs : STATE.dataMinMs;
+    const eMs = isFinite(range.endMs) ? range.endMs : STATE.dataMaxMs;
+    const sYr = Math.max(minYear, Math.min(maxYear, new Date(sMs).getUTCFullYear()));
+    const eYr = Math.max(sYr, Math.min(maxYear, new Date(eMs).getUTCFullYear()));
+
+    startSel.value = String(sYr);
+    endSel.value = String(eYr);
+    sSlider.value = String(sYr);
+    eSlider.value = String(eYr);
+
+    if (fill) {
+      const span = Math.max(1, maxYear - minYear);
+      const leftPct = ((sYr - minYear) / span) * 100;
+      const rightPct = ((eYr - minYear) / span) * 100;
+      fill.style.left = leftPct + '%';
+      fill.style.width = Math.max(0, rightPct - leftPct) + '%';
+    }
+    if (resetBtn) {
+      resetBtn.style.display = STATE.timeframe === 'all' ? 'none' : 'inline-flex';
     }
   }
 
@@ -5081,6 +5597,7 @@ window.Smartly = window.Smartly || {};
     } else {
       el.textContent = '—';
     }
+    syncZoomControlsUI();
   }
 
   function computeDataBounds(json) {
@@ -5141,6 +5658,8 @@ window.Smartly = window.Smartly || {};
     STATE.colorMap = {};
     STATE.meta = { weights: {}, showInMain: false, result: null };
     STATE.timeframe = 'all';
+    STATE.customStartMs = NaN;
+    STATE.customEndMs = NaN;
     STATE.sourceUrl = opts.sourceUrl || null;
 
     STATE.data = json;
@@ -5151,13 +5670,14 @@ window.Smartly = window.Smartly || {};
     });
     STATE.detailActiveKey = STATE.strategyKeys[0];
     computeDataBounds(json);
+    initZoomControls();
 
     // Show refresh button only when loaded from remote Drive/URL
     const refreshBtn = document.getElementById('btn-refresh-data');
     if (refreshBtn) refreshBtn.style.display = STATE.sourceUrl ? 'inline-flex' : 'none';
 
     // Reset timeframe button UI
-    document.querySelectorAll('.tf-btn').forEach((b) => {
+    document.querySelectorAll('.tf-btn[data-tf]').forEach((b) => {
       b.classList.toggle('active', b.dataset.tf === 'all');
     });
 
@@ -5211,7 +5731,7 @@ window.Smartly = window.Smartly || {};
     safeRender('metaCompute', () => {
       STATE.meta.result = M.computeMetaPortfolio(STATE.data.strategies, STATE.meta.weights, range.startMs, range.endMs, 10000, STATE.rfRate || 0);
     });
-    safeRender('renderPerformanceChart', () => Charts.renderPerformanceChart(STATE, range));
+    safeRender('renderPerformanceChart', () => Charts.renderPerformanceChart(STATE, range, getZoomHandlers()));
     safeRender('renderDrawdownChart', () => Charts.renderDrawdownChart(STATE, range));
     safeRender('renderRiskReturnScatter', () => Charts.renderRiskReturnScatter(STATE, range));
     safeRender('renderSummaryTable', () => Tables.renderSummaryTable(STATE, range, jumpToStrategy));
@@ -5220,7 +5740,7 @@ window.Smartly = window.Smartly || {};
 
   function onMetaOverlayChanged() {
     const range = getActiveRange();
-    safeRender('renderPerformanceChart', () => Charts.renderPerformanceChart(STATE, range));
+    safeRender('renderPerformanceChart', () => Charts.renderPerformanceChart(STATE, range, getZoomHandlers()));
     safeRender('renderDrawdownChart', () => Charts.renderDrawdownChart(STATE, range));
     safeRender('renderRiskReturnScatter', () => Charts.renderRiskReturnScatter(STATE, range));
     safeRender('renderSummaryTable', () => Tables.renderSummaryTable(STATE, range, jumpToStrategy));
@@ -5239,7 +5759,7 @@ window.Smartly = window.Smartly || {};
     safeRender('renderRankStrip', renderRankStrip);
     safeRender('renderStrategyToolbar', renderStrategyToolbar);
     safeRender('renderMetaBuilder', () => MetaBuilder.render(STATE, range, onMetaOverlayChanged));
-    safeRender('renderPerformanceChart', () => Charts.renderPerformanceChart(STATE, range));
+    safeRender('renderPerformanceChart', () => Charts.renderPerformanceChart(STATE, range, getZoomHandlers()));
     safeRender('renderDrawdownChart', () => Charts.renderDrawdownChart(STATE, range));
     safeRender('renderRiskReturnScatter', () => Charts.renderRiskReturnScatter(STATE, range));
     safeRender('renderSummaryTable', () => Tables.renderSummaryTable(STATE, range, jumpToStrategy));
@@ -5563,7 +6083,7 @@ window.Smartly = window.Smartly || {};
     `;
     panels.appendChild(expGrid);
     safeRender('renderDetailDonut', () => Charts.renderAllocationDonut(STATE, 'detailDonut', 'chart-detail-donut', 'detail-alloc-legend', donutItems, 0, 'NOK'));
-    safeRender('renderExposureTable', () => Tables.renderExposureTable(s.weights_history, STATE.data.proxy_map, STATE.data.ticker_data_start, expGrid.querySelector('#exposure-wrap')));
+    safeRender('renderExposureTable', () => Tables.renderExposureTable(s.weights_history, STATE.data.proxy_map, STATE.data.ticker_data_start, expGrid.querySelector('#exposure-wrap'), STATE.data.asset_names));
 
     // 6. Allocation over time (FIXED stacked area)
     const allocCard = document.createElement('div');
@@ -5931,12 +6451,51 @@ window.Smartly = window.Smartly || {};
     const tfBar = document.getElementById('timeframe-bar');
     if (tfBar) {
       tfBar.addEventListener('click', (e) => {
-        const btn = e.target.closest('.tf-btn');
+        const btn = e.target.closest('.tf-btn[data-tf]');
         if (!btn || !STATE.data) return;
         STATE.timeframe = btn.dataset.tf;
-        tfBar.querySelectorAll('.tf-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        STATE.customStartMs = NaN;
+        STATE.customEndMs = NaN;
+        tfBar.querySelectorAll('.tf-btn[data-tf]').forEach((b) => b.classList.toggle('active', b === btn));
         refreshRangeViews();
       });
+    }
+
+    // Equity Curve period zoom controls (year dropdowns + dual-range slider + reset)
+    const zoomStartSel = document.getElementById('zoom-start-year');
+    const zoomEndSel = document.getElementById('zoom-end-year');
+    const zoomSliderStart = document.getElementById('zoom-slider-start');
+    const zoomSliderEnd = document.getElementById('zoom-slider-end');
+    const zoomResetBtn = document.getElementById('btn-zoom-reset');
+
+    if (zoomStartSel && zoomEndSel) {
+      zoomStartSel.addEventListener('change', () => {
+        const s = Number(zoomStartSel.value);
+        const e = Math.max(s, Number(zoomEndSel.value));
+        applyCustomYearZoom(s, e);
+      });
+      zoomEndSel.addEventListener('change', () => {
+        const e = Number(zoomEndSel.value);
+        const s = Math.min(Number(zoomStartSel.value), e);
+        applyCustomYearZoom(s, e);
+      });
+    }
+    if (zoomSliderStart && zoomSliderEnd) {
+      zoomSliderStart.addEventListener('input', () => {
+        const s = Number(zoomSliderStart.value);
+        const e = Math.max(s, Number(zoomSliderEnd.value));
+        zoomSliderEnd.value = String(e);
+        applyCustomYearZoom(s, e);
+      });
+      zoomSliderEnd.addEventListener('input', () => {
+        const e = Number(zoomSliderEnd.value);
+        const s = Math.min(Number(zoomSliderStart.value), e);
+        zoomSliderStart.value = String(s);
+        applyCustomYearZoom(s, e);
+      });
+    }
+    if (zoomResetBtn) {
+      zoomResetBtn.addEventListener('click', onChartZoomReset);
     }
 
     // SPY & Risk-Free Rate reference controls
@@ -5987,7 +6546,7 @@ window.Smartly = window.Smartly || {};
         if (!btn) return;
         perfModeToggle.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === btn));
         STATE.perfMode = btn.dataset.mode;
-        if (STATE.data) Charts.renderPerformanceChart(STATE, getActiveRange());
+        if (STATE.data) Charts.renderPerformanceChart(STATE, getActiveRange(), getZoomHandlers());
       });
     }
 
@@ -5998,7 +6557,7 @@ window.Smartly = window.Smartly || {};
       document.querySelectorAll('#scale-toggle button').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       STATE.scale = btn.dataset.scale;
-      if (STATE.data) Charts.renderPerformanceChart(STATE, getActiveRange());
+      if (STATE.data) Charts.renderPerformanceChart(STATE, getActiveRange(), getZoomHandlers());
     });
 
     // Scatter X-axis toggle
@@ -6280,6 +6839,26 @@ function doGet(e) {
             </div>
           </div>
           <div class="chart-wrap h-360"><canvas id="chart-performance"></canvas></div>
+          <div class="zoom-controls" id="zoom-controls">
+            <div class="zoom-meta">
+              <span class="zoom-label">Zoom periode</span>
+              <span class="zoom-hint">Dra i grafen eller velg år · Dobbeltklikk for å nullstille</span>
+            </div>
+            <div class="zoom-bar-row">
+              <div class="zoom-year-selects">
+                <select id="zoom-start-year" class="qs-select" aria-label="Fra år"></select>
+                <span class="zoom-sep">–</span>
+                <select id="zoom-end-year" class="qs-select" aria-label="Til år"></select>
+              </div>
+              <div class="dual-range" id="zoom-dual-range">
+                <div class="dual-range-track"></div>
+                <div class="dual-range-fill" id="zoom-range-fill"></div>
+                <input type="range" id="zoom-slider-start" aria-label="Startår">
+                <input type="range" id="zoom-slider-end" aria-label="Sluttår">
+              </div>
+              <button type="button" class="toolbar-btn gold" id="btn-zoom-reset" style="display:none;">Nullstill zoom</button>
+            </div>
+          </div>
         </div>
 
         <div class="card chart-card">

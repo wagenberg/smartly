@@ -26,6 +26,114 @@ Smartly.Utils = (() => {
     Jul: 'Jul', Aug: 'Aug', Sep: 'Sep', Oct: 'Okt', Nov: 'Nov', Dec: 'Des'
   };
 
+  const ASSET_META = {
+    // ETFs
+    SPY: { name: 'SPDR S&P 500 ETF Trust', short: 'S&P 500' },
+    QQQ: { name: 'Invesco QQQ Trust', short: 'Nasdaq-100' },
+    IWM: { name: 'iShares Russell 2000 ETF', short: 'USA Småselskaper' },
+    IWD: { name: 'iShares Russell 1000 Value ETF', short: 'USA Verdi' },
+    IWN: { name: 'iShares Russell 2000 Value ETF', short: 'USA Små Verdi' },
+    IVE: { name: 'iShares S&P 500 Value ETF', short: 'S&P 500 Verdi' },
+    MTUM: { name: 'iShares MSCI USA Momentum Factor ETF', short: 'USA Momentum' },
+    SCHD: { name: 'Schwab U.S. Dividend Equity ETF', short: 'USA Utbytte' },
+    EFA: { name: 'iShares MSCI EAFE ETF', short: 'Utviklede eks. USA' },
+    VGK: { name: 'Vanguard FTSE Europe ETF', short: 'Europa' },
+    EWJ: { name: 'iShares MSCI Japan ETF', short: 'Japan' },
+    SCZ: { name: 'iShares MSCI EAFE Small-Cap ETF', short: 'Intl. Småselskaper' },
+    EEM: { name: 'iShares MSCI Emerging Markets ETF', short: 'Fremvoksende' },
+    VNQ: { name: 'Vanguard Real Estate ETF', short: 'USA Eiendom' },
+    IYR: { name: 'iShares U.S. Real Estate ETF', short: 'USA Eiendom' },
+    REM: { name: 'iShares Mortgage Real Estate ETF', short: 'Boliglån-REIT' },
+    RWX: { name: 'SPDR Dow Jones Intl. Real Estate ETF', short: 'Intl. Eiendom' },
+    XLRE: { name: 'Real Estate Select Sector SPDR Fund', short: 'Eiendom' },
+    XLE: { name: 'Energy Select Sector SPDR Fund', short: 'Energi' },
+    XLK: { name: 'Technology Select Sector SPDR Fund', short: 'Teknologi' },
+    XLU: { name: 'Utilities Select Sector SPDR Fund', short: 'Forsyning' },
+    XLP: { name: 'Consumer Staples Select Sector SPDR Fund', short: 'Dagligvarer' },
+    XLY: { name: 'Consumer Discretionary Select Sector SPDR Fund', short: 'Syklisk Konsum' },
+    XLI: { name: 'Industrial Select Sector SPDR Fund', short: 'Industri' },
+    XLF: { name: 'Financial Select Sector SPDR Fund', short: 'Finans' },
+    XLB: { name: 'Materials Select Sector SPDR Fund', short: 'Materialer' },
+    XLV: { name: 'Health Care Select Sector SPDR Fund', short: 'Helse' },
+    AGG: { name: 'iShares Core U.S. Aggregate Bond ETF', short: 'USA Obligasjoner' },
+    LQD: { name: 'iShares iBoxx $ IG Corporate Bond ETF', short: 'Selskapsobl. IG' },
+    HYG: { name: 'iShares iBoxx $ High Yield Corporate Bond ETF', short: 'Høyrenteobl.' },
+    TLT: { name: 'iShares 20+ Year Treasury Bond ETF', short: 'USA Stat 20+ år' },
+    IEF: { name: 'iShares 7-10 Year Treasury Bond ETF', short: 'USA Stat 7–10 år' },
+    TIP: { name: 'iShares TIPS Bond ETF', short: 'Inflasjonsobl. TIPS' },
+    BWX: { name: 'SPDR Bloomberg Intl. Treasury Bond ETF', short: 'Intl. Statsobl.' },
+    SHV: { name: 'iShares Short Treasury Bond ETF', short: 'Korte Statsobl. / Cash' },
+    SHY: { name: 'iShares 1-3 Year Treasury Bond ETF', short: 'USA Stat 1–3 år' },
+    BIL: { name: 'SPDR Bloomberg 1-3 Month T-Bill ETF', short: 'T-Bills 1–3 mnd' },
+    SGOV: { name: 'iShares 0-3 Month Treasury Bond ETF', short: 'T-Bills 0–3 mnd' },
+    GLD: { name: 'SPDR Gold Shares', short: 'Gull' },
+    DBC: { name: 'Invesco DB Commodity Index Fund', short: 'Råvarer' },
+    PDBC: { name: 'Invesco Optimum Yield Diversified Commodity ETF', short: 'Råvarer' },
+    // Proxies & mutual funds
+    VFINX: { name: 'Vanguard 500 Index Fund', short: 'S&P 500 (Proxy)' },
+    FOCPX: { name: 'Fidelity OTC Portfolio', short: 'Vekst/Tek (Proxy)' },
+    NAESX: { name: 'Vanguard Small-Cap Index Fund', short: 'Småselskaper (Proxy)' },
+    VIVAX: { name: 'Vanguard Value Index Fund', short: 'Verdi (Proxy)' },
+    PRITX: { name: 'T. Rowe Price Intl. Stock Fund', short: 'Intl. Aksjer (Proxy)' },
+    PRMSX: { name: 'T. Rowe Price Emerging Markets Fund', short: 'Fremvoksende (Proxy)' },
+    VBMFX: { name: 'Vanguard Total Bond Market Fund', short: 'Obligasjoner (Proxy)' },
+    VWESX: { name: 'Vanguard Long-Term Investment-Grade Fund', short: 'Selskapsobl. (Proxy)' },
+    VWEHX: { name: 'Vanguard High-Yield Corporate Fund', short: 'Høyrente (Proxy)' },
+    VUSTX: { name: 'Vanguard Long-Term Treasury Fund', short: 'Stat 20+ år (Proxy)' },
+    VFITX: { name: 'Vanguard Intermediate-Term Treasury Fund', short: 'Stat 7–10 år (Proxy)' },
+    VFISX: { name: 'Vanguard Short-Term Treasury Fund', short: 'Korte Stat (Proxy)' },
+    VIPSX: { name: 'Vanguard Inflation-Protected Securities Fund', short: 'TIPS (Proxy)' },
+    VGSIX: { name: 'Vanguard Real Estate Index Fund', short: 'Eiendom (Proxy)' },
+    CSRSX: { name: 'Cohen & Steers Realty Shares', short: 'Eiendom (Proxy)' },
+    FKRCX: { name: 'Franklin Gold & Precious Metals Fund', short: 'Gull (Proxy)' },
+    PRNEX: { name: 'T. Rowe Price New Era Fund', short: 'Råvarer (Proxy)' },
+    VGENX: { name: 'Vanguard Energy Fund', short: 'Energi (Proxy)' },
+    FKUTX: { name: 'Franklin Utilities Fund', short: 'Forsyning (Proxy)' },
+    VGHCX: { name: 'Vanguard Health Care Fund', short: 'Helse (Proxy)' },
+    BEPEX: { name: 'BrandywineGLOBAL Intl. Bond Fund', short: 'Intl. Obl. (Proxy)' },
+    VEIEX: { name: 'Vanguard Emerging Markets Stock Index', short: 'Fremvoksende (Proxy)' },
+    GOLDX: { name: 'Gold Proxy', short: 'Gull (Proxy)' },
+    PCRAX: { name: 'PIMCO CommodityRealReturn Fund', short: 'Råvarer (Proxy)' },
+    NDX: { name: 'Nasdaq-100 Index', short: 'Nasdaq-100 (Indeks)' },
+    CASH: { name: 'Kontanter', short: 'Kontanter' }
+  };
+
+  function getAssetName(ticker, extraMap) {
+    if (!ticker) return '';
+    const key = String(ticker).toUpperCase();
+    if (extraMap && (extraMap[ticker] || extraMap[key])) {
+      return String(extraMap[ticker] || extraMap[key]);
+    }
+    return ASSET_META[key] ? ASSET_META[key].name : '';
+  }
+
+  function getAssetShort(ticker, extraMap) {
+    if (!ticker) return '';
+    const key = String(ticker).toUpperCase();
+    if (ASSET_META[key] && ASSET_META[key].short) return ASSET_META[key].short;
+    return getAssetName(ticker, extraMap);
+  }
+
+  function formatAssetLabel(ticker, extraMap) {
+    if (!ticker) return '—';
+    const full = getAssetName(ticker, extraMap);
+    return full ? `${ticker} — ${full}` : String(ticker);
+  }
+
+  function assetBadgeHtml(ticker, extraMap, opts = {}) {
+    if (!ticker) return '—';
+    const full = getAssetName(ticker, extraMap);
+    const short = getAssetShort(ticker, extraMap);
+    const sub = opts.compact ? (short || full) : full;
+    const titleAttr = full ? `${ticker} — ${full}` : String(ticker);
+    const cls = opts.compact ? 'asset-cell compact' : 'asset-cell';
+    const tickCls = opts.gold ? 'asset-ticker gold' : (opts.muted ? 'asset-ticker muted' : 'asset-ticker');
+    return `<div class="${cls}" title="${escapeHtml(titleAttr)}">
+      <span class="${tickCls}">${escapeHtml(ticker)}</span>
+      ${sub ? `<span class="asset-fullname">${escapeHtml(sub)}</span>` : ''}
+    </div>`;
+  }
+
   function colorForIndex(i) {
     return PALETTE[Math.abs(i) % PALETTE.length];
   }
@@ -189,6 +297,11 @@ Smartly.Utils = (() => {
     PALETTE,
     MONTHS,
     MONTHS_NO,
+    ASSET_META,
+    getAssetName,
+    getAssetShort,
+    formatAssetLabel,
+    assetBadgeHtml,
     colorForIndex,
     escapeHtml,
     hexToRgba,

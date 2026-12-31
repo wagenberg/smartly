@@ -171,9 +171,11 @@ Smartly.MetaBuilder = (() => {
         }
         const cap = state.calcCapital || 0;
         const sym = state.calcCurrency || 'NOK';
-        const headers = ['Asset', 'Vekt (%)', `Beløp (${sym})`, 'Dato'];
+        const assetNames = state.data && state.data.asset_names;
+        const headers = ['Asset', 'Navn', 'Vekt (%)', `Beløp (${sym})`, 'Dato'];
         const rows = state.meta.result.allocationList.map((it) => [
           it.asset,
+          U.getAssetName(it.asset, assetNames),
           (it.weight * 100).toFixed(2),
           (it.weight * cap).toFixed(2),
           state.meta.result.allocationDate || ''

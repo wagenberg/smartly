@@ -128,12 +128,132 @@ Smartly.Charts = (() => {
     };
   }
 
+  function getTimeUnitForRange(range) {
+    if (!range || !isFinite(range.startMs) || !isFinite(range.endMs)) return 'year';
+    const spanYears = (range.endMs - range.startMs) / (365.25 * 86400000);
+    if (spanYears < 2) return 'month';
+    if (spanYears < 5) return 'quarter';
+    return 'year';
+  }
+
+  function makeDragSelectPlugin() {
+    return {
+      id: 'dragSelectOverlay',
+      afterDraw(chart) {
+        const ds = chart.canvas && chart.canvas._dragState;
+        if (!ds || !ds.active || Math.abs(ds.currX - ds.startX) < 4) return;
+        const area = chart.chartArea;
+        if (!area) return;
+        const x1 = Math.max(area.left, Math.min(ds.startX, ds.currX));
+        const x2 = Math.min(area.right, Math.max(ds.startX, ds.currX));
+        const ctx = chart.ctx;
+        ctx.save();
+        ctx.fillStyle = 'rgba(201, 169, 97, 0.14)';
+        ctx.fillRect(x1, area.top, x2 - x1, area.bottom - area.top);
+        ctx.strokeStyle = 'rgba(201, 169, 97, 0.78)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x1, area.top);
+        ctx.lineTo(x1, area.bottom);
+        ctx.moveTo(x2, area.top);
+        ctx.lineTo(x2, area.bottom);
+        ctx.stroke();
+
+        const xScale = chart.scales && chart.scales.x;
+        if (xScale && x2 - x1 >= 36) {
+          const dStart = U.fmt.date(xScale.getValueForPixel(x1));
+          const dEnd = U.fmt.date(xScale.getValueForPixel(x2));
+          const txt = `${dStart} – ${dEnd}`;
+          ctx.font = "10px 'JetBrains Mono', monospace";
+          const tw = ctx.measureText(txt).width;
+          const labelW = tw + 12;
+          const labelX = Math.max(area.left + 2, Math.min(area.right - labelW - 2, (x1 + x2 - labelW) / 2));
+          const labelY = area.top + 8;
+          ctx.fillStyle = 'rgba(11, 13, 16, 0.9)';
+          ctx.fillRect(labelX, labelY, labelW, 18);
+          ctx.strokeStyle = 'rgba(201, 169, 97, 0.65)';
+          ctx.strokeRect(labelX, labelY, labelW, 18);
+          ctx.fillStyle = '#E0C589';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(txt, labelX + labelW / 2, labelY + 9);
+        }
+        ctx.restore();
+      }
+    };
+  }
+
+  function bindPerformanceDragZoom(canvas, state, zoomHandlers) {
+    canvas._zoomHandlers = zoomHandlers || null;
+    if (!canvas._dragState) {
+      canvas._dragState = { active: false, startX: 0, currX: 0 };
+    }
+    if (canvas.dataset.dragZoomBound === '1') return;
+    canvas.dataset.dragZoomBound = '1';
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      const chart = state.charts.performance;
+      if (!chart || !chart.chartArea) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const a = chart.chartArea;
+      if (x < a.left || x > a.right || y < a.top || y > a.bottom) return;
+      canvas._dragState = { active: true, startX: x, currX: x };
+      const tip = document.getElementById('qs-tooltip');
+      if (tip) tip.classList.remove('show');
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      const ds = canvas._dragState;
+      if (!ds || !ds.active) return;
+      const chart = state.charts.performance;
+      if (!chart || !chart.chartArea) { ds.active = false; return; }
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      ds.currX = Math.max(chart.chartArea.left, Math.min(chart.chartArea.right, x));
+      chart.draw();
+    });
+
+    window.addEventListener('mouseup', () => {
+      const ds = canvas._dragState;
+      if (!ds || !ds.active) return;
+      const chart = state.charts.performance;
+      const startX = ds.startX;
+      const currX = ds.currX;
+      ds.active = false;
+      if (!chart || !chart.scales || !chart.scales.x) return;
+      if (Math.abs(currX - startX) < 14) {
+        chart.draw();
+        return;
+      }
+      const x1 = Math.min(startX, currX);
+      const x2 = Math.max(startX, currX);
+      const startMs = chart.scales.x.getValueForPixel(x1);
+      const endMs = chart.scales.x.getValueForPixel(x2);
+      chart.draw();
+      if (isFinite(startMs) && isFinite(endMs) && (endMs - startMs) >= 45 * 86400000) {
+        if (canvas._zoomHandlers && typeof canvas._zoomHandlers.onZoom === 'function') {
+          canvas._zoomHandlers.onZoom(startMs, endMs);
+        }
+      }
+    });
+
+    canvas.addEventListener('dblclick', () => {
+      if (canvas._zoomHandlers && typeof canvas._zoomHandlers.onReset === 'function') {
+        canvas._zoomHandlers.onReset();
+      }
+    });
+  }
+
   /* 1. EQUITY CURVE / RELATIVE STRENGTH VS SPY */
-  function renderPerformanceChart(state, range) {
+  function renderPerformanceChart(state, range, zoomHandlers) {
     const canvas = document.getElementById('chart-performance');
     if (!canvas || typeof Chart === 'undefined') return;
     destroyChart(state, 'performance');
     bindTooltipHide(canvas);
+    bindPerformanceDragZoom(canvas, state, zoomHandlers);
 
     const isRelative = state.perfMode === 'relative' && state.data.benchmark_series && state.data.benchmark_series.length;
     const isLog = !isRelative && state.scale === 'logarithmic';
@@ -263,8 +383,8 @@ Smartly.Charts = (() => {
     }
 
     const plugins = isRelative
-      ? [makeRefLinePlugin(100, `${benchTicker} = 100`, 'rgba(169,180,194,0.6)')]
-      : [];
+      ? [makeRefLinePlugin(100, `${benchTicker} = 100`, 'rgba(169,180,194,0.6)'), makeDragSelectPlugin()]
+      : [makeDragSelectPlugin()];
 
     state.charts.performance = new Chart(canvas.getContext('2d'), {
       type: 'line',
@@ -280,7 +400,7 @@ Smartly.Charts = (() => {
         scales: {
           x: {
             type: 'time',
-            time: { unit: isFinite(range.startMs) && isFinite(range.endMs) && (range.endMs - range.startMs) < 3 * 365 * 86400000 ? 'quarter' : 'year' },
+            time: { unit: getTimeUnitForRange(range) },
             grid: { color: '#1E2227', drawTicks: false },
             ticks: { color: '#6E6C68', font: { size: 10 }, maxRotation: 0, maxTicksLimit: 12 },
             border: { color: '#2A2F37' }
@@ -406,7 +526,7 @@ Smartly.Charts = (() => {
         scales: {
           x: {
             type: 'time',
-            time: { unit: isFinite(range.startMs) && isFinite(range.endMs) && (range.endMs - range.startMs) < 3 * 365 * 86400000 ? 'quarter' : 'year' },
+            time: { unit: getTimeUnitForRange(range) },
             grid: { display: false },
             ticks: { color: '#6E6C68', font: { size: 10 }, maxRotation: 0, maxTicksLimit: 12 },
             border: { color: '#2A2F37' }
@@ -593,10 +713,14 @@ Smartly.Charts = (() => {
     // Sort assets by total average exposure so largest layers sit cleanly at the bottom
     const assets = Object.keys(assetTotals).sort((a, b) => assetTotals[b] - assetTotals[a]);
 
+    const assetNames = state.data && state.data.asset_names;
     const datasets = assets.map((asset, i) => {
       const col = U.colorForIndex(i);
+      const shortName = U.getAssetShort(asset, assetNames);
+      const legendLabel = shortName && shortName !== asset ? `${asset} (${shortName})` : asset;
       return {
-        label: asset,
+        label: legendLabel,
+        _fullLabel: U.formatAssetLabel(asset, assetNames),
         data: dates.map((d) => ({
           x: U.parseDateMs(d),
           y: ((lookup[d] && lookup[d][asset]) ? lookup[d][asset] : 0) * 100
@@ -657,7 +781,7 @@ Smartly.Charts = (() => {
             filter: (item) => item.parsed.y > 0.05,
             callbacks: {
               title: (items) => items.length ? U.fmt.date(items[0].parsed.x) : '',
-              label: (item) => `${item.dataset.label}: ${item.parsed.y.toFixed(1)}%`
+              label: (item) => `${item.dataset._fullLabel || item.dataset.label}: ${item.parsed.y.toFixed(1)}%`
             }
           }
         }
@@ -679,11 +803,12 @@ Smartly.Charts = (() => {
       return;
     }
 
+    const assetNames = state.data && state.data.asset_names;
     const colors = clean.map((_, i) => U.colorForIndex(i));
     state.charts[chartKey] = new Chart(canvas.getContext('2d'), {
       type: 'doughnut',
       data: {
-        labels: clean.map((it) => it.asset),
+        labels: clean.map((it) => U.formatAssetLabel(it.asset, assetNames)),
         datasets: [{
           data: clean.map((it) => it.weight * 100),
           backgroundColor: colors,
@@ -718,7 +843,7 @@ Smartly.Charts = (() => {
           : '';
         return `<div class="alloc-legend-row">
           <span class="sw" style="background:${colors[i]};"></span>
-          <span class="nm">${U.escapeHtml(it.asset)}</span>
+          <span class="nm">${U.assetBadgeHtml(it.asset, assetNames)}</span>
           <span class="pc">${(it.weight * 100).toFixed(1)}%</span>
           ${amtHtml}
         </div>`;
