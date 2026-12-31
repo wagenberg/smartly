@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store
+Thumbs.db
+legacy/
+automation/run_daily_job.ps1
+automation/daily_update.log
+*.log
+raptor_qs_backtest_data.js

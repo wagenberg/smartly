@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smartly — Raptor QS Backtest Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+
+<!-- Lokale offline vendor-biblioteker (ingen CDN nødvendig) -->
+<script defer src="vendor/chart.umd.min.js"></script>
+<script defer src="vendor/chartjs-adapter-date-fns.bundle.min.js"></script>
+
+<!-- Smartly moduler (klassiske defer-skript: fungerer på både file:// og http://) -->
+<script defer src="js/store.js"></script>
+<script defer src="js/utils.js"></script>
+<script defer src="js/metrics.js"></script>
+<script defer src="js/charts.js"></script>
+<script defer src="js/tables.js"></script>
+<script defer src="js/meta-builder.js"></script>
+<script defer src="js/demo-data.js"></script>
+<script defer src="js/app.js"></script>
+</head>
+<body>
+
+<!-- ============================================================
+     MASTHEAD
+     ============================================================ -->
+<header class="masthead">
+  <div class="masthead-inner">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 30 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="15" cy="15" r="13" stroke="#C9A961" stroke-width="1"/>
+        <path d="M15 5 L15 25 M5 15 L25 15" stroke="#C9A961" stroke-width="0.75" opacity="0.5"/>
+        <path d="M9 19 L13 11 L16 16 L21 8" stroke="#C9A961" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="21" cy="8" r="1.6" fill="#C9A961"/>
+      </svg>
+      <div class="brand-text">
+        <span class="name">Smartly</span>
+        <span class="sub">Raptor QS · Backtest Lab</span>
+      </div>
+    </div>
+    <div class="masthead-status">
+      <div class="status-chip">
+        <span class="status-dot idle" id="status-dot"></span>
+        <span id="status-text">Ingen data lastet</span>
+      </div>
+      <div class="status-chip" id="status-range" style="display:none;">
+        <span id="status-range-text">—</span>
+      </div>
+      <button type="button" class="btn-icon" id="btn-refresh-data" title="Hent ferske data fra Drive / URL" style="display:none;">↻</button>
+      <div class="load-menu-wrap" id="load-menu-wrap">
+        <div class="btn-load-split">
+          <button type="button" class="btn-main" id="btn-load-trigger">Last inn JSON</button>
+          <button type="button" class="btn-arrow" id="btn-load-arrow" title="Velg datakilde">▾</button>
+        </div>
+        <div class="load-dropdown" id="load-dropdown">
+          <button type="button" class="load-dropdown-item" id="dd-local"><span class="icon">📁</span>Lokal JSON-fil</button>
+          <button type="button" class="load-dropdown-item" id="dd-drive"><span class="icon">☁</span>Google Drive / URL</button>
+          <button type="button" class="load-dropdown-item" id="dd-demo"><span class="icon">✦</span>Last eksempeldata (demo)</button>
+          <div class="load-dropdown-sep"></div>
+          <button type="button" class="load-dropdown-item" id="dd-clear-cache" style="color:var(--bone-faint);"><span class="icon">🗑</span>Tøm lagret data</button>
+        </div>
+      </div>
+      <input type="file" id="file-input" accept="application/json,.json">
+      <button type="button" class="toolbar-btn" id="btn-diagnose" title="Generer feilsøkingsrapport">Diagnose</button>
+    </div>
+  </div>
+  <div class="rank-strip" id="rank-strip" style="display:none;">
+    <div class="rank-strip-track" id="rank-strip-track"></div>
+  </div>
+</header>
+
+<!-- ============================================================
+     DIAGNOSE-PANEL
+     ============================================================ -->
+<div id="diagnose-overlay" style="display:none; position:fixed; inset:0; z-index:500; background:rgba(7,8,10,0.92); backdrop-filter: blur(6px); padding:40px 24px; overflow-y:auto;">
+  <div style="max-width:980px; margin:0 auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <h2 style="font-family:var(--font-display); font-size:22px; color:var(--bone);">Diagnoserapport</h2>
+      <div style="display:flex; gap:10px;">
+        <button type="button" class="toolbar-btn" id="btn-copy-diagnose">Kopier til utklippstavle</button>
+        <button type="button" class="toolbar-btn" id="btn-close-diagnose">Lukk ✕</button>
+      </div>
+    </div>
+    <p style="color:var(--bone-faint); font-size:12px; margin-bottom:16px; max-width:640px;">
+      Viser nøyaktig hva som lastet, hvilke grafer og tabeller som er opprettet, og eventuelle JavaScript-feil.
+    </p>
+    <textarea id="diagnose-output" readonly style="width:100%; height:65vh; background:var(--ink-2); border:1px solid var(--hairline); border-radius:4px; color:var(--bone); font-family:var(--font-mono); font-size:11px; padding:16px; line-height:1.6; resize:vertical;"></textarea>
+  </div>
+</div>
+
+<!-- ============================================================
+     GOOGLE DRIVE / URL MODAL
+     ============================================================ -->
+<div class="drive-modal-overlay" id="drive-modal-overlay">
+  <div class="drive-modal">
+    <h3>Google Drive — automatisk henting</h3>
+    <p>For å hente JSON-filen direkte fra Google Drive trenger du en <strong style="color:var(--bone);">Apps Script-proxy</strong> (gratis, ~2 min å sette opp én gang). Dette omgår nettleserens CORS-blokkering.</p>
+
+    <div style="background:var(--ink-3); border:1px solid var(--hairline); border-radius:4px; padding:14px 16px; margin-bottom:16px;">
+      <div style="font-family:var(--font-mono); font-size:9px; letter-spacing:0.1em; text-transform:uppercase; color:var(--gold-dim); margin-bottom:10px;">Sett opp én gang</div>
+      <ol style="font-size:12px; color:var(--bone-dim); line-height:1.95; padding-left:20px; margin:0;">
+        <li>Gå til <a href="https://script.google.com" target="_blank" rel="noopener" style="color:var(--gold);">script.google.com</a> → «Nytt prosjekt»</li>
+        <li>Lim inn koden under (bytt ut <code>FILE_ID</code> med ID-en til din fil)</li>
+        <li>Klikk <code>Distribuer</code> → <code>Ny distribusjon</code> → Type: <code>Nettapp</code></li>
+        <li>Kjør som: <code>Meg</code> &nbsp;|&nbsp; Hvem har tilgang: <code>Alle</code></li>
+        <li>Kopier <code>/exec</code>-URL-en, lim den inn under og klikk <strong style="color:var(--bone);">Lagre og hent</strong></li>
+      </ol>
+    </div>
+
+    <div style="position:relative; margin-bottom:16px;">
+      <div style="font-family:var(--font-mono); font-size:9px; letter-spacing:0.1em; text-transform:uppercase; color:var(--bone-faint); margin-bottom:6px;">Apps Script-kode:</div>
+      <textarea readonly id="apps-script-code" style="width:100%; height:130px; background:var(--ink-0); border:1px solid var(--hairline); color:var(--bone-faint); font-family:var(--font-mono); font-size:10px; padding:12px; border-radius:3px; resize:none; line-height:1.6;">const FILE_ID = 'DIN_GOOGLE_DRIVE_FILE_ID_HER';
+
+function doGet(e) {
+  try {
+    const file = DriveApp.getFileById(FILE_ID);
+    const content = file.getBlob().getDataAsString();
+    return ContentService.createTextOutput(content)
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ error: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}</textarea>
+      <button type="button" id="btn-copy-apps-script"
+        style="position:absolute; top:26px; right:8px; font-family:var(--font-mono); font-size:9px; padding:5px 10px; background:var(--ink-4); border:1px solid var(--hairline); color:var(--bone-faint); border-radius:3px; cursor:pointer;">Kopier kode</button>
+    </div>
+
+    <div class="modal-warning" id="drive-cors-warning">
+      <strong>Merk om Google Drive-lenke:</strong> Vanlige delingslenker (<code>drive.google.com/file/d/...</code>) blokkeres av CORS i nettleseren. Bruk i stedet en <strong>Apps Script <code>/exec</code>-URL</strong> eller en direkte URL med CORS-headere.
+    </div>
+
+    <div style="font-family:var(--font-mono); font-size:10px; letter-spacing:0.08em; text-transform:uppercase; color:var(--bone-faint); margin-bottom:6px;">Apps Script / JSON URL:</div>
+    <div class="saved-indicator" id="drive-saved-indicator">✓ Brukerlagret URL — brukes automatisk ved oppstart (overstyrer standard-URL)</div>
+    <input type="text" id="drive-url-input" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false">
+    <div class="drive-fetch-progress" id="drive-fetch-progress"></div>
+
+    <div class="drive-modal-actions">
+      <button type="button" class="toolbar-btn" id="btn-drive-cancel">Avbryt</button>
+      <button type="button" class="btn-load" id="btn-drive-fetch" style="font-size:11px; padding:9px 18px;">Lagre og hent</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     MAIN
+     ============================================================ -->
+<main class="shell">
+
+  <!-- EMPTY STATE -->
+  <div class="empty-state" id="empty-state">
+    <svg class="glyph" viewBox="0 0 64 64" fill="none">
+      <circle cx="32" cy="32" r="28" stroke="#C9A961" stroke-width="1"/>
+      <path d="M18 38 L26 24 L34 32 L46 16" stroke="#C9A961" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <circle cx="46" cy="16" r="2.5" fill="#C9A961"/>
+    </svg>
+    <h1>Last inn backtest-resultatene dine</h1>
+    <p>Velg <code style="font-family:var(--font-mono); color:var(--gold-dim);">raptor_qs_backtest_data.json</code> fra Python-scriptet ditt, eller prøv dashbordet umiddelbart med innebygde TAA-eksempeldata.</p>
+    <div class="empty-actions">
+      <button type="button" class="btn-load" id="btn-load-trigger-2">Velg JSON-fil</button>
+      <button type="button" class="btn-secondary" id="btn-load-demo">✦ Last eksempeldata</button>
+    </div>
+    <span class="hint">eller dra og slipp filen hvor som helst på siden</span>
+  </div>
+
+  <!-- APP CONTENT -->
+  <div id="app-content">
+
+    <!-- GLOBAL TIMEFRAME & CRISIS BAR -->
+    <div class="timeframe-bar" id="timeframe-bar">
+      <div class="tf-group">
+        <span class="tf-label">Periode</span>
+        <button type="button" class="tf-btn active" data-tf="all">Alt</button>
+        <button type="button" class="tf-btn" data-tf="10y">10 år</button>
+        <button type="button" class="tf-btn" data-tf="5y">5 år</button>
+        <button type="button" class="tf-btn" data-tf="3y">3 år</button>
+        <button type="button" class="tf-btn" data-tf="ytd">YTD</button>
+      </div>
+      <div class="tf-group">
+        <span class="tf-label">Krisetest</span>
+        <button type="button" class="tf-btn crisis" data-tf="dotcom">Dot-Com</button>
+        <button type="button" class="tf-btn crisis" data-tf="gfc">2008</button>
+        <button type="button" class="tf-btn crisis" data-tf="covid">COVID</button>
+        <button type="button" class="tf-btn crisis" data-tf="2022">2022</button>
+      </div>
+      <div class="tf-group">
+        <span class="tf-label">Referanse</span>
+        <button type="button" class="tf-btn ref-spy active" id="btn-toggle-spy" title="Vis/skjul SPY som referanseindikator i grafer og tabeller">SPY ref</button>
+        <button type="button" class="tf-btn ref-rf" id="btn-toggle-rf" title="Vis/skjul risikofri rentelinje i Equity Curve">Rentelinje</button>
+        <select id="rf-rate-select" class="qs-select" style="padding:4px 8px; font-size:10.5px; border-radius:20px;" title="Risikofri rente (brukes i Sharpe, Sortino, Alpha og rentelinje)">
+          <option value="0" selected>Rf 0%</option>
+          <option value="2">Rf 2.0%</option>
+          <option value="3.5">Rf 3.5%</option>
+          <option value="4">Rf 4.0% T-Bill</option>
+          <option value="4.5">Rf 4.5% NOK</option>
+          <option value="5">Rf 5.0%</option>
+        </select>
+      </div>
+      <span class="tf-range-readout" id="tf-range-readout">—</span>
+    </div>
+
+    <!-- 01: OVERSIKT -->
+    <section class="section">
+      <div class="section-head">
+        <div class="titles">
+          <span class="section-eyebrow">01 — Oversikt</span>
+          <h2>Porteføljeutvikling</h2>
+        </div>
+        <div class="section-desc">Normalisert til 10 000 ved starten av valgt periode. Klikk strategier for å vise/skjule.</div>
+      </div>
+
+      <div class="strategy-toolbar" id="strategy-toolbar"></div>
+
+      <div class="grid-overview">
+        <div class="card chart-card">
+          <div class="chart-head">
+            <span class="chart-title" id="perf-chart-title">Equity Curve</span>
+            <div class="chart-head-controls">
+              <div class="scale-toggle" id="perf-mode-toggle">
+                <button type="button" data-mode="value" class="active">Verdi</button>
+                <button type="button" data-mode="relative">Relativ vs SPY</button>
+              </div>
+              <div class="scale-toggle" id="scale-toggle">
+                <button type="button" data-scale="logarithmic" class="active">Log</button>
+                <button type="button" data-scale="linear">Lineær</button>
+              </div>
+            </div>
+          </div>
+          <div class="chart-wrap h-360"><canvas id="chart-performance"></canvas></div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="chart-head">
+            <span class="chart-title">Risiko vs. Avkastning</span>
+            <div class="scale-toggle" id="scatter-toggle">
+              <button type="button" data-xmode="vol" class="active">Volatilitet</button>
+              <button type="button" data-xmode="dd">Max DD</button>
+            </div>
+          </div>
+          <div class="chart-wrap h-360"><canvas id="chart-scatter"></canvas></div>
+        </div>
+      </div>
+
+      <div style="height:20px;"></div>
+
+      <div class="card chart-card">
+        <div class="chart-head"><span class="chart-title">Drawdown (undervannskurve)</span></div>
+        <div class="chart-wrap h-200"><canvas id="chart-drawdown"></canvas></div>
+      </div>
+    </section>
+
+    <!-- 02: SAMMENLIGNING -->
+    <section class="section">
+      <div class="section-head">
+        <div class="titles">
+          <span class="section-eyebrow">02 — Sammenligning</span>
+          <h2>Samlet oversikt</h2>
+        </div>
+        <div class="section-desc">Nøkkeltall mot valgt benchmark og risikofri rente. <span id="summary-rf-note" style="color:var(--gold-dim);">Rf = 0.0%</span></div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table class="data-table" id="summary-table">
+            <thead><tr>
+              <th>Strategi</th><th>CAGR</th><th>vs SPY</th><th>Volatilitet</th><th>Max DD</th>
+              <th>Sharpe</th><th>Calmar</th><th>Beta</th><th>Corr SPY</th><th>Down Cap</th><th>Omsetning</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03: DYBDEANALYSE -->
+    <section class="section">
+      <div class="section-head">
+        <div class="titles">
+          <span class="section-eyebrow">03 — Dybdeanalyse</span>
+          <h2 id="detail-strategy-name">Strategidetaljer</h2>
+        </div>
+        <div class="section-desc">Statistikk, topp 5 drawdowns, rullerende CAGR, månedstabell, allokering og transaksjonslogg med kalkulator.</div>
+      </div>
+
+      <div class="tab-row" id="detail-tabs"></div>
+      <div id="detail-panels"></div>
+    </section>
+
+    <!-- 04: KONSISTENS -->
+    <section class="section" id="section-rolling-rank">
+      <div class="section-head">
+        <div class="titles">
+          <span class="section-eyebrow">04 — Konsistens</span>
+          <h2>Rullerende 3-års rangering</h2>
+        </div>
+        <div class="section-desc">Hvor ofte hver strategi rangerer øverst over rullerende 36-måneders perioder.</div>
+      </div>
+      <div class="card">
+        <div class="empty-notice" id="rolling-rank-empty"></div>
+        <div class="table-wrap">
+          <table class="data-table" id="rolling-rank-table">
+            <thead><tr>
+              <th>Strategi</th><th>#1</th><th>Topp 3</th><th>Øvre halvdel</th><th>Nedre halvdel</th><th>Sisteplass</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05: TIÅR -->
+    <section class="section">
+      <div class="section-head">
+        <div class="titles">
+          <span class="section-eyebrow">05 — Regimer</span>
+          <h2>Tiår-for-tiår analyse</h2>
+        </div>
+        <div class="section-desc">CAGR per tiår — viser hvordan strategiene presterer under ulike markedsregimer.</div>
+      </div>
+      <div class="card">
+        <div class="empty-notice" id="decade-empty"></div>
+        <div class="table-wrap">
+          <table class="data-table" id="decade-table">
+            <thead><tr><th>Strategi</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06: KORRELASJON -->
+    <section class="section">
+      <div class="section-head">
+        <div class="titles">
+          <span class="section-eyebrow">06 — Diversifisering</span>
+          <h2>Korrelasjonsmatrise</h2>
+        </div>
+        <div class="section-desc">Månedlig avkastningskorrelasjon mellom strategier.</div>
+      </div>
+      <div class="card card-pad">
+        <div class="table-wrap" id="corr-matrix-wrap"></div>
+      </div>
+    </section>
+
+    <!-- 07: ENSEMBLER -->
+    <section class="section">
+      <div class="section-head">
+        <div class="titles">
+          <span class="section-eyebrow">07 — Meta-strategier</span>
+          <h2>Beste ensemble-kombinasjoner</h2>
+        </div>
+        <div class="section-desc">Klikk på et ensemble for å laste strategiene rett inn i Meta-portefølje byggeren under.</div>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <span class="chart-title" style="font-family:var(--font-mono); font-size:11px; color:var(--bone-dim); letter-spacing:0.08em; text-transform:uppercase;">To strategier (50/50)</span>
+      </div>
+      <div class="grid-3" id="ensemble-pairs" style="margin-bottom:32px;"></div>
+
+      <div style="margin-bottom:12px;">
+        <span class="chart-title" style="font-family:var(--font-mono); font-size:11px; color:var(--bone-dim); letter-spacing:0.08em; text-transform:uppercase;">Tre strategier (33/33/33)</span>
+      </div>
+      <div class="grid-3" id="ensemble-triples"></div>
+    </section>
+
+    <!-- 08: META-PORTEFØLJE BYGGER -->
+    <section class="section" id="section-meta-builder">
+      <div class="section-head">
+        <div class="titles">
+          <span class="section-eyebrow">08 — Modellportefølje</span>
+          <h2>Meta-portefølje bygger</h2>
+        </div>
+        <div class="section-desc">Kombiner strategier med egne vekter eller optimaliseringsprofiler. Beregnes live i nettleseren.</div>
+      </div>
+      <div class="meta-builder">
+        <div class="card card-pad" id="meta-controls"></div>
+        <div class="meta-grid" id="meta-output"></div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer class="footer">
+  <span>Smartly · Raptor QS Backtest Lab · 100 % lokal offline-motor</span>
+  <span id="footer-meta">—</span>
+</footer>
+
+<div class="qs-tooltip" id="qs-tooltip"></div>
+
+</body>
+</html>
